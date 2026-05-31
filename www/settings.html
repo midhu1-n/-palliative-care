@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Settings | CarePulse</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0f172a;
+            --accent-color: #3b82f6;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            color: var(--text-primary);
+        }
+
+        .header {
+            background: var(--card-bg);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            padding: 2rem;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            background: #f1f5f9;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .save-btn {
+            background: var(--accent-color);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .save-btn:hover {
+            background: #2563eb;
+        }
+
+        .back-link {
+            text-decoration: none;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+            <i class="fas fa-heartbeat" style="color: var(--accent-color); font-size: 1.5rem;"></i>
+            <h1 style="font-size: 1.25rem; margin: 0;">CarePulse Settings</h1>
+        </div>
+    </div>
+
+    <div class="container">
+        <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+
+        <div class="card">
+            <h2><i class="fas fa-robot"></i> AI Configuration</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">Manage usage keys for Voice Correction and
+                Smart Assessment.</p>
+
+            <form id="settingsForm" onsubmit="saveSettings(event)">
+                <div class="form-group">
+                    <label>Active Provider</label>
+                    <div class="radio-group">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="radio" name="ai_provider" value="OPENAI"> OpenAI (GPT-3.5)
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
+                            <input type="radio" name="ai_provider" value="GEMINI"> Google Gemini
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>OpenAI API Key</label>
+                    <input type="text" id="openai_key" placeholder="sk-proj-..." autocomplete="off">
+                    <small style="color: var(--text-secondary);">Currently: <span
+                            id="mask_openai">Loading...</span></small>
+                </div>
+
+                <div class="form-group">
+                    <label>Google Gemini API Key</label>
+                    <input type="text" id="gemini_key" placeholder="AIzaSy..." autocomplete="off">
+                    <small style="color: var(--text-secondary);">Currently: <span
+                            id="mask_gemini">Loading...</span></small>
+                </div>
+
+                <button type="submit" class="save-btn">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', loadSettings);
+
+        async function loadSettings() {
+            try {
+                const res = await fetch('/api/settings');
+                const data = await res.json();
+
+                // Set Provider
+                const radio = document.querySelector(`input[name="ai_provider"][value="${data.ai_provider}"]`);
+                if (radio) radio.checked = true;
+
+                // Show Masks
+                document.getElementById('mask_openai').innerText = data.openai_key || "Not Set";
+                document.getElementById('mask_gemini').innerText = data.gemini_key || "Not Set";
+
+            } catch (e) {
+                console.error("Error loading settings:", e);
+            }
+        }
+
+        async function saveSettings(e) {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerText = "Saving...";
+
+            const provider = document.querySelector('input[name="ai_provider"]:checked').value;
+            const openaiKey = document.getElementById('openai_key').value;
+            const geminiKey = document.getElementById('gemini_key').value;
+
+            const payload = {
+                ai_provider: provider
+            };
+            if (openaiKey) payload.openai_key = openaiKey;
+            if (geminiKey) payload.gemini_key = geminiKey;
+
+            try {
+                const res = await fetch('/api/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    alert("Settings saved successfully!");
+                    loadSettings(); // Reload masks
+                    document.getElementById('openai_key').value = "";
+                    document.getElementById('gemini_key').value = "";
+                } else {
+                    alert("Failed to save settings.");
+                }
+            } catch (e) {
+                alert("Error saving settings.");
+            } finally {
+                btn.innerText = originalText;
+            }
+        }
+    </script>
+</body>
+
+</html>

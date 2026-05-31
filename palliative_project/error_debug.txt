@@ -1,0 +1,2 @@
+ERROR: NOT NULL constraint failed: api_visit.patient_id
+ERROR: 'charmap' codec can't encode characters in position 48-50: character maps to <undefined>

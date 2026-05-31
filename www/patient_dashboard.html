@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Portal | Palliative Care</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #ec4899;
+            --bg-light: #f8fafc;
+            --text-dark: #1e293b;
+            --text-gray: #64748b;
+            --white: #ffffff;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            min-height: 100vh;
+        }
+
+        /* Navigation */
+        .navbar {
+            background: var(--white);
+            padding: 1rem 2rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logout-btn {
+            padding: 0.5rem 1rem;
+            color: var(--text-gray);
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .logout-btn:hover {
+            color: var(--text-dark);
+        }
+
+        /* Main Content */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+
+        /* Welcome Section */
+        .welcome-card {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            padding: 2.5rem;
+            border-radius: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .welcome-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .welcome-title {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .welcome-subtitle {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--white);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 1.5rem;
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-action {
+            background: var(--primary);
+            color: var(--white);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .btn-action:hover {
+            background: var(--primary-dark);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-secondary {
+            background: #fff0f7;
+            color: var(--secondary);
+        }
+
+        .btn-secondary:hover {
+            background: #fce7f3;
+            box-shadow: 0 4px 12px rgba(236, 72, 153, 0.2);
+        }
+
+        /* Visit & Item Lists */
+        .list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .list-item {
+            background: var(--bg-light);
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border-left: 4px solid var(--primary);
+            transition: background 0.2s;
+        }
+
+        .list-item:hover {
+            background: #f1f5f9;
+        }
+
+        .item-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .item-title {
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-weight: 600;
+        }
+
+        .status-upcoming {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .status-completed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-requested {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status-rejected {
+            background: #fecaca;
+            color: #991b1b;
+        }
+
+        .item-detail {
+            font-size: 0.9rem;
+            color: var(--text-gray);
+        }
+
+        /* Profile Details */
+        .profile-detail {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .profile-detail:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            color: var(--text-gray);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: var(--text-dark);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.2s;
+        }
+
+        .modal-content {
+            background: var(--white);
+            padding: 2rem;
+            border-radius: 1.5rem;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: var(--shadow-lg);
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--text-dark);
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-dark);
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            color: var(--text-gray);
+            border: none;
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-gray);
+        }
+
+        .empty-state i {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <div class="brand">
+            <i class="fas fa-heart-pulse"></i> PalliativeCare
+        </div>
+        <div class="nav-profile">
+            <span id="navName">Patient</span>
+            <a href="#" onclick="logout()" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Welcome Card -->
+        <div class="welcome-card">
+            <div class="welcome-content"
+                style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
+                <div>
+                    <h1 class="welcome-title" id="welcomeMsg">Welcome back</h1>
+                    <p class="welcome-subtitle">Here's an overview of your care plan and requests.</p>
+                </div>
+                <div>
+                    <button class="btn-action" style="background: white; color: var(--primary); white-space: nowrap;"
+                        onclick="joinVideoCall()">
+                        <i class="fas fa-video"></i> Join Doctor Video Call
+                    </button>
+                </div>
+            </div>
+            <!-- Decorative circle -->
+            <div
+                style="position: absolute; right: -50px; bottom: -50px; width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,0.1);">
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- Left Column: Primary Content -->
+            <div>
+                <!-- Visits Section -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-calendar-alt" style="color: var(--primary);"></i> My
+                            Visits</h2>
+                        <button class="btn-action" onclick="openModal('visitModal')">
+                            <i class="fas fa-plus"></i> Request Visit
+                        </button>
+                    </div>
+                    <div id="visitsList" class="list-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Secondary Content -->
+            <div>
+                <!-- Equipment Section -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-wheelchair" style="color: var(--secondary);"></i>
+                            Equipment</h2>
+                        <button class="btn-action btn-secondary" onclick="openModal('materialModal')">
+                            <i class="fas fa-hand-holding-medical"></i> Request
+                        </button>
+                    </div>
+                    <div id="allocationsList" class="list-container">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Profile Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title"><i class="fas fa-user-circle"></i> My Profile</h2>
+                    </div>
+                    <div id="profileDetails">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Visit Request Modal -->
+    <div id="visitModal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title">Request a Home Visit</h3>
+            <form onsubmit="submitVisitRequest(event)">
+                <div class="form-group">
+                    <label class="form-label">Preferred Date</label>
+                    <input type="date" id="visitDate" class="form-input" required>
+                    <small style="color: var(--text-gray);">Subject to nurse availability</small>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reason for Visit</label>
+                    <textarea id="visitReason" class="form-textarea" rows="3"
+                        placeholder="Describe your symptoms or needs..." required></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal('visitModal')">Cancel</button>
+                    <button type="submit" class="btn-action">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Material Request Modal -->
+    <div id="materialModal" class="modal">
+        <div class="modal-content">
+            <h3 class="modal-title">Request Medical Equipment</h3>
+            <form onsubmit="submitMaterialRequest(event)">
+                <div class="form-group">
+                    <label class="form-label">Select Item</label>
+                    <select id="materialSelect" class="form-select" required>
+                        <option value="">Loading items...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Quantity</label>
+                    <input type="number" id="materialQty" class="form-input" value="1" min="1" max="5" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reason (Optional)</label>
+                    <textarea id="materialReason" class="form-textarea" rows="2"
+                        placeholder="Why do you need this?"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeModal('materialModal')">Cancel</button>
+                    <button type="submit" class="btn-action btn-secondary">Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- API Configuration -->
+    <script src="api-config.js"></script>
+
+    <script>
+        let currentPatientId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            currentPatientId = localStorage.getItem('patient_id');
+            if (!currentPatientId) {
+                window.location.href = 'index.html';
+                return;
+            }
+
+            // Set minimum date for visit request to tomorrow
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('visitDate').min = tomorrow.toISOString().split('T')[0];
+
+            loadDashboard();
+            loadInventoryItems();
+        });
+
+        async function loadDashboard() {
+            console.log("Loading dashboard data...");
+            try {
+                // Add timestamp to prevent caching
+                const res = await fetch(`${API_BASE}/patient-dashboard?patient_id=${currentPatientId}&_t=${Date.now()}`);
+                if (!res.ok) throw new Error('Failed to load dashboard');
+                // ... rest of function ...
+
+
+                const data = await res.json();
+
+                // 1. Profile Info
+                document.getElementById('navName').innerText = data.patient.full_name.split(' ')[0];
+                document.getElementById('welcomeMsg').innerText = `Welcome, ${data.patient.full_name}`;
+
+                const profileHtml = `
+                    <div class="profile-detail">
+                        <span class="detail-label">Status</span>
+                        <span class="detail-value" style="color: ${getStatusColor(data.patient.current_status)}">${data.patient.current_status}</span>
+                    </div>
+                    <div class="profile-detail">
+                        <span class="detail-label">Age / Gender</span>
+                        <span class="detail-value">${data.patient.age} / ${data.patient.gender}</span>
+                    </div>
+                    <div class="profile-detail">
+                        <span class="detail-label">Guardian</span>
+                        <span class="detail-value">${data.patient.guardian_name}</span>
+                    </div>
+                    <div class="profile-detail">
+                        <span class="detail-label">Contact</span>
+                        <span class="detail-value">${data.patient.guardian_phone}</span>
+                    </div>
+                `;
+                document.getElementById('profileDetails').innerHTML = profileHtml;
+
+                // 2. Visits
+                const visitsContainer = document.getElementById('visitsList');
+                if (data.visits.length > 0) {
+                    visitsContainer.innerHTML = data.visits.map(v => {
+                        let statusClass = 'status-upcoming';
+                        if (v.status === 'Completed') statusClass = 'status-completed';
+                        if (v.status === 'Requested') statusClass = 'status-requested';
+                        if (v.status === 'Rejected') statusClass = 'status-rejected';
+
+                        return `
+                        <div class="list-item">
+                            <div class="item-header">
+                                <span class="item-title">${new Date(v.visit_date || v.scheduled_date || Date.now()).toLocaleDateString()}</span>
+                                <span class="status-badge ${statusClass}">
+                                    ${v.status}
+                                </span>
+                            </div>
+                            <div class="item-detail">${v.service_performed || 'Routine Checkup'}</div>
+                            ${v.condition_assessment ? `<div class="item-detail" style="margin-top:4px;">Assessment: ${v.condition_assessment}</div>` : ''}
+                        </div>
+                    `}).join('');
+                } else {
+                    visitsContainer.innerHTML = `
+                        <div class="empty-state">
+                            <i class="far fa-calendar-times"></i>
+                            <p>No visits recorded yet.</p>
+                        </div>
+                    `;
+                }
+
+                // 3. Allocations
+                const allocContainer = document.getElementById('allocationsList');
+                if (data.allocations.length > 0) {
+                    allocContainer.innerHTML = data.allocations.map(a => `
+                        <div class="list-item" style="border-left-color: var(--secondary);">
+                            <div class="item-header">
+                                <span class="item-title">${a.material_name}</span>
+                                <span class="status-badge" style="background: #f0fdf4; color: #15803d;">Active</span>
+                            </div>
+                            <div class="item-detail">Allocated: ${new Date(a.allocation_date).toLocaleDateString()}</div>
+                        </div>
+                    `).join('');
+                } else {
+                    allocContainer.innerHTML = `
+                        <div class="empty-state">
+                            <i class="fas fa-box-open"></i>
+                            <p>No equipment allocated.</p>
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                console.error(error);
+                // Optionally redirect to login if 401
+            }
+        }
+
+        async function loadInventoryItems() {
+            try {
+                const res = await fetch(`${API_BASE}/inventory`);
+                const items = await res.json();
+                const select = document.getElementById('materialSelect');
+
+                select.innerHTML = '<option value="">-- Select Item --</option>';
+                items.forEach(item => {
+                    select.innerHTML += `<option value="${item.item_name}">${item.item_name}</option>`;
+                });
+            } catch (e) {
+                console.error("Failed to load inventory for dropdown", e);
+            }
+        }
+
+        function getStatusColor(status) {
+            if (status === 'Active' || status === 'Stable') return '#166534'; // Green
+            if (status === 'Moderate') return '#d97706'; // Amber
+            if (status === 'Severe') return '#991b1b'; // Red
+            return '#1e293b';
+        }
+
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        // Close on outside click
+        window.onclick = function (event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        }
+
+        async function submitVisitRequest(e) {
+            e.preventDefault();
+            const date = document.getElementById('visitDate').value;
+            const reason = document.getElementById('visitReason').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/request-visit`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patient_id: currentPatientId,
+                        requested_date: date,
+                        reason: reason
+                    })
+                });
+
+                if (res.ok) {
+                    closeModal('visitModal');
+                    e.target.reset();
+                    await loadDashboard();
+                    alert('Visit request submitted successfully!');
+                } else {
+                    alert('Failed to submit request.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection error.');
+            }
+        }
+
+        async function submitMaterialRequest(e) {
+            e.preventDefault();
+            const name = document.getElementById('materialSelect').value;
+            const qty = document.getElementById('materialQty').value;
+            const reason = document.getElementById('materialReason').value;
+
+            if (!name) {
+                alert("Please select an item");
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/request-material`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patient_id: currentPatientId,
+                        material_name: name,
+                        quantity: qty,
+                        reason: reason
+                    })
+                });
+
+                if (res.ok) {
+                    alert('Material request submitted successfully!');
+                    closeModal('materialModal');
+                    e.target.reset(); // Reset form
+                } else {
+                    alert('Failed to submit request.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection error.');
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('patient_id');
+            window.location.href = 'index.html';
+        }
+
+        function joinVideoCall() {
+            if (!currentPatientId) {
+                alert("Patient ID not found.");
+                return;
+            }
+            const patientName = document.getElementById('navName').innerText || "Patient";
+            const roomName = `PalliativeCare_Meeting_Patient_${currentPatientId}`;
+            const jitsiUrl = `https://meet.jit.si/${roomName}#userInfo.displayName="${encodeURIComponent(patientName)}"`;
+            window.open(jitsiUrl, '_blank');
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Patients Registry</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* New Premium Button Style */
+        .btn-premium {
+            background: linear-gradient(135deg, #6366f1, #2563eb);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            /* Pill shape */
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn-premium:hover {
+            transform: translateY(-2px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4);
+            background: linear-gradient(135deg, #4f46e5, #1d4ed8);
+        }
+
+        .btn-premium i {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px;
+            border-radius: 50%;
+            font-size: 0.8rem;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+        }
+
+        .filter-label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        /* Premium View Button */
+        .btn-view-premium {
+            background: rgba(37, 99, 235, 0.1);
+            color: #2563eb;
+            border: 1px solid rgba(37, 99, 235, 0.2);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .btn-view-premium:hover {
+            background: #2563eb;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+
+        /* Summary Dashboard */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            border-left: 4px solid #3b82f6;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .summary-label {
+            font-size: 0.85rem;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .summary-sub {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>Head Nurse</h2>
+        <a href="dashboard_v4.html">Dashboard</a>
+        <a href="patients_v4.html">Patients</a>
+        <a href="visits_v4.html">Visits</a>
+        <a href="equipment.html">Equipment</a>
+        <a href="analytics.html">Analytics</a>
+    </div>
+
+    <div class="main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1>Patient Registry</h1>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-premium" onclick="exportData('excel')" style="background: #10b981;">
+                    <i class="fas fa-file-excel"></i> Export Excel
+                </button>
+                <button class="btn-premium" onclick="exportData('pdf')" style="background: #ef4444;">
+                    <i class="fas fa-file-pdf"></i> Export PDF
+                </button>
+                <button class="btn-premium" onclick="window.location.href='register_patient.html'">
+                    <i class="fas fa-plus"></i> Register Patient
+                </button>
+            </div>
+        </div>
+
+        <!-- Dynamic Summary Dashboard -->
+        <div class="summary-grid" id="summaryDashboard">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Advanced Search & Filter Toolbar -->
+        <div
+            style="background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+            <!-- Row 1: Search -->
+            <div style="margin-bottom: 15px;">
+                <input type="text" id="searchTerm" placeholder="Search by Name or ID..." oninput="filterPatients()"
+                    style="margin: 0; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; width: 100%;">
+            </div>
+
+            <!-- Row 2: Filters -->
+            <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+                <!-- Condition Filter -->
+                <div style="flex: 1; min-width: 160px;">
+                    <label class="filter-label">Status/Condition</label>
+                    <select id="filterStatus" onchange="filterPatients()" style="margin: 0;">
+                        <option value="">All</option>
+                        <option value="Alive">Alive (All Active)</option>
+                        <optgroup label="Physical Condition">
+                            <option value="Bedridden">Bedridden</option>
+                            <option value="Not Bedridden">Not Bedridden</option>
+                        </optgroup>
+                        <optgroup label="Severity">
+                            <option value="Stable">Stable</option>
+                            <option value="Moderate">Moderate</option>
+                            <option value="Severe">Severe</option>
+                        </optgroup>
+                        <option value="Dead">Expired (Deceased)</option>
+                    </select>
+                </div>
+
+                <!-- Custom Age Range -->
+                <div style="flex: 1; min-width: 180px; display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label class="filter-label">Min Age</label>
+                        <input type="number" id="minAge" placeholder="0" oninput="filterPatients()"
+                            style="margin: 0; padding: 10px;">
+                    </div>
+                    <div style="flex: 1;">
+                        <label class="filter-label">Max Age</label>
+                        <input type="number" id="maxAge" placeholder="100" oninput="filterPatients()"
+                            style="margin: 0; padding: 10px;">
+                    </div>
+                </div>
+
+                <!-- Disease (Dynamic) -->
+                <div style="flex: 1; min-width: 140px;">
+                    <label class="filter-label">Disease</label>
+                    <select id="filterDisease" onchange="filterPatients()" style="margin: 0;">
+                        <option value="">All Diseases</option>
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <!-- Material (Dynamic) -->
+                <div style="flex: 1; min-width: 140px;">
+                    <label class="filter-label">Material Allocated</label>
+                    <select id="filterMaterial" onchange="filterPatients()" style="margin: 0;">
+                        <option value="">All Equipment</option>
+                        <!-- Populated by JS -->
+                    </select>
+                </div>
+
+                <!-- Clear Button -->
+                <div style="flex: 0;">
+                    <button onclick="clearFilters()"
+                        style="margin-bottom: 2px; padding: 10px; background: none; border: 1px solid #ef4444; color: #ef4444; border-radius: 8px; cursor: pointer;">
+                        <i class="fas fa-times"></i> Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Condition</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="patientList">
+                <!-- Data goes here -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Bottom Navigation for Mobile -->
+    <div class="bottom-nav">
+        <div class="bottom-nav-container">
+            <a href="dashboard_v4.html" class="bottom-nav-item">
+                <i class="fas fa-home"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="patients_v4.html" class="bottom-nav-item active">
+                <i class="fas fa-users"></i>
+                <span>Patients</span>
+            </a>
+            <a href="map.html" class="bottom-nav-item">
+                <i class="fas fa-map-marked-alt"></i>
+                <span>Routing</span>
+            </a>
+            <a href="visits_v4.html" class="bottom-nav-item">
+                <i class="fas fa-calendar-check"></i>
+                <span>Visits</span>
+            </a>
+            <a href="equipment.html" class="bottom-nav-item">
+                <i class="fas fa-box-open"></i>
+                <span>Equipment</span>
+            </a>
+            <a href="analytics.html" class="bottom-nav-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Analytics</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- API Configuration -->
+    <script src="api-config.js"></script>
+
+    <script>
+        let allPatients = []; // Master list
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchPatients();
+            updateSidebar();
+        });
+
+        function updateSidebar() {
+            const role = localStorage.getItem('user_role');
+            const sidebar = document.querySelector('.sidebar');
+            if (!sidebar || role !== 'doctor') return;
+
+            sidebar.querySelector('h2').innerText = 'Doctor';
+
+            // Adjust Dashboard Link
+            const dashboardLink = sidebar.querySelector('a[href="dashboard_v4.html"]');
+            if (dashboardLink) {
+                dashboardLink.setAttribute('href', 'doctor_dashboard.html');
+                dashboardLink.innerText = 'Dashboard';
+            }
+
+            const links = sidebar.querySelectorAll('a');
+            const allowed = ['doctor_dashboard.html', 'patients_v4.html'];
+
+            links.forEach(link => {
+                const href = link.getAttribute('href');
+                if (!allowed.includes(href)) {
+                    link.style.display = 'none';
+                }
+            });
+        }
+
+        async function fetchPatients() {
+            try {
+                const response = await fetch(`${API_BASE}/patients`);
+                allPatients = await response.json();
+
+                populateDynamicFilters();
+
+                // Parse URL Parameters for Analytics Drill-down
+                const urlParams = new URLSearchParams(window.location.search);
+
+                const pDisease = urlParams.get('disease');
+                if (pDisease) {
+                    const dSelect = document.getElementById('filterDisease');
+                    if (dSelect.querySelector(`option[value="${pDisease}"]`)) {
+                        dSelect.value = pDisease;
+                    }
+                }
+
+                const pStatus = urlParams.get('status');
+                if (pStatus) {
+                    const sSelect = document.getElementById('filterStatus');
+                    let targetVal = pStatus;
+                    if (targetVal === 'Active') targetVal = 'Stable';
+                    if (targetVal === 'Expired') targetVal = 'Dead';
+                    if (targetVal === 'Severe' || targetVal === 'Moderate') targetVal = pStatus; // Keep as is
+                    sSelect.value = targetVal;
+                }
+
+                const pAgeGroup = urlParams.get('age_group');
+                if (pAgeGroup) {
+                    if (pAgeGroup === '0-18') {
+                        document.getElementById('minAge').value = 0;
+                        document.getElementById('maxAge').value = 18;
+                    } else if (pAgeGroup === '19-40') {
+                        document.getElementById('minAge').value = 19;
+                        document.getElementById('maxAge').value = 40;
+                    } else if (pAgeGroup === '41-60') {
+                        document.getElementById('minAge').value = 41;
+                        document.getElementById('maxAge').value = 60;
+                    } else if (pAgeGroup === '60+') {
+                        document.getElementById('minAge').value = 61;
+                        document.getElementById('maxAge').value = 150;
+                    }
+                }
+
+                filterPatients(); // Initial render with filters applied
+            } catch (error) {
+                console.error("Error loading patients:", error);
+            }
+        }
+
+        function populateDynamicFilters() {
+            // Extract unique diseases
+            const diseases = [...new Set(allPatients.map(p => p.disease).filter(d => d))].sort();
+            const diseaseSelect = document.getElementById('filterDisease');
+            diseases.forEach(d => {
+                diseaseSelect.innerHTML += `<option value="${d}">${d}</option>`;
+            });
+
+            // Extract unique materials from all patients
+            const materials = new Set();
+            allPatients.forEach(p => {
+                if (p.allocations && Array.isArray(p.allocations)) {
+                    p.allocations.forEach(m => {
+                        // Clean up name (remove category brackets if needed, or keep full)
+                        materials.add(m);
+                    });
+                }
+            });
+            const matSelect = document.getElementById('filterMaterial');
+            [...materials].sort().forEach(m => {
+                matSelect.innerHTML += `<option value="${m}">${m}</option>`;
+            });
+        }
+
+        function filterPatients() {
+            const term = document.getElementById('searchTerm').value.toLowerCase();
+            const statusFilter = document.getElementById('filterStatus').value;
+
+            const minAgeVal = document.getElementById('minAge').value;
+            const maxAgeVal = document.getElementById('maxAge').value;
+            const minAge = minAgeVal ? parseInt(minAgeVal) : 0;
+            const maxAge = maxAgeVal ? parseInt(maxAgeVal) : 150;
+
+            const diseaseFilter = document.getElementById('filterDisease').value;
+            const materialFilter = document.getElementById('filterMaterial').value;
+
+            let filtered = allPatients.filter(p => {
+                // 1. Search Term
+                const matchesSearch = p.full_name.toLowerCase().includes(term) ||
+                    p.id.toString().includes(term);
+
+                // 2. Status / Condition Logic (Updated)
+                let matchesStatus = true;
+                if (statusFilter) {
+                    if (statusFilter === 'Dead') {
+                        matchesStatus = p.is_expired;
+                    } else if (statusFilter === 'Alive') {
+                        matchesStatus = !p.is_expired; // Any living patient
+                    } else if (statusFilter === 'Stable') {
+                        // "Active" from legacy data is treated effectively as "Stable"
+                        matchesStatus = (p.current_status === 'Stable' || p.current_status === 'Active') && !p.is_expired;
+                    } else if (statusFilter === 'Bedridden' || statusFilter === 'Not Bedridden') {
+                        // Check the fixed 'condition' field
+                        matchesStatus = p.condition === statusFilter;
+                    } else {
+                        // Moderate / Severe
+                        matchesStatus = p.current_status === statusFilter && !p.is_expired;
+                    }
+                }
+
+                // 3. Custom Age Range
+                const matchesAge = p.age >= minAge && p.age <= maxAge;
+
+                // 4. Disease
+                let matchesDisease = true;
+                if (diseaseFilter) matchesDisease = p.disease === diseaseFilter;
+
+                // 5. Material
+                let matchesMaterial = true;
+                if (materialFilter) {
+                    matchesMaterial = p.allocations && p.allocations.some(m => m === materialFilter);
+                }
+
+                return matchesSearch && matchesStatus && matchesAge && matchesDisease && matchesMaterial;
+            });
+
+            // Sorting
+            filtered.sort((a, b) => {
+                // Primary Sort: Expired Status (Active Top, Expired Bottom)
+                const aExpired = a.is_expired ? 1 : 0;
+                const bExpired = b.is_expired ? 1 : 0;
+                if (aExpired !== bExpired) return aExpired - bExpired;
+
+                // Secondary Sort: Selected Option
+                /* Since the sort dropdown was removed in previous step (check if it exists or default to ID),
+                   assuming default is Newest First if element missing, or re-add it if needed.
+                   The previous code block I see only has 'minAge' etc, I might have overwritten the sortBy logic unintentionally 
+                   or it's implied. Let's stick to Newest First by default for now unless element exists. 
+                   Wait, I see 'sortBy' was removed in "Refine Patient Filters" step 774/780? 
+                   Let me check the file content I just read. 
+                   Ah, "sortBy" dropdown IS REMOVED in the current file content provided in Context 780.
+                   It was replaced by the advanced filters.
+                   So I will default to ID desc (Newest First).
+                */
+                return b.id - a.id;
+            });
+
+            renderTable(filtered);
+            updateSummary(filtered);
+        }
+
+        function updateSummary(patients) {
+            const total = patients.length;
+
+            // Age Stats
+            let pediatric = 0, adult = 0, senior = 0;
+            let totalAge = 0;
+
+            // Condition Stats
+            const conditions = {
+                'Stable': 0, 'Moderate': 0, 'Severe': 0,
+                'Bedridden': 0, 'Expired': 0
+            };
+
+            patients.forEach(p => {
+                // Age Groups: <18, 18-60, >60
+                if (p.age < 18) pediatric++;
+                else if (p.age > 60) senior++;
+                else adult++;
+                totalAge += p.age;
+
+                if (p.is_expired) {
+                    conditions['Expired']++;
+                } else {
+                    // 1. Clinical Status (Stable/Moderate/Severe)
+                    let status = p.current_status === 'Active' ? 'Stable' : p.current_status;
+                    if (status in conditions) conditions[status]++;
+                    else conditions['Stable']++;
+
+                    // 2. Physical Condition (Bedridden check independent of status)
+                    if (p.condition === 'Bedridden') conditions['Bedridden']++;
+                }
+            });
+
+            const avgAge = total > 0 ? Math.round(totalAge / total) : 0;
+
+            const html = `
+                <div class="summary-card" style="border-left-color: #3b82f6;">
+                    <span class="summary-label">Total Patients</span>
+                    <span class="summary-value">${total}</span>
+                    <span class="summary-sub">Avg Age: ${avgAge} yrs</span>
+                </div>
+                <div class="summary-card" style="border-left-color: #10b981;">
+                    <span class="summary-label">Age Groups</span>
+                    <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-top:5px;">
+                        <span title="Under 18"><i class="fas fa-child" style="color:#6366f1"></i> ${pediatric}</span>
+                        <span title="18-60"><i class="fas fa-user" style="color:#3b82f6"></i> ${adult}</span>
+                        <span title="Over 60"><i class="fas fa-user-plus" style="color:#ef4444"></i> ${senior}</span>
+                    </div>
+                </div>
+                <div class="summary-card" style="border-left-color: #f59e0b;">
+                    <span class="summary-label">Condition Status</span>
+                    <div style="display:flex; flex-wrap:wrap; gap:5px; font-size:0.8rem; margin-top:5px;">
+                        <span style="background:#dcfce7; color:#166534; padding:2px 6px; border-radius:4px;">Stb: ${conditions['Stable']}</span>
+                        <span style="background:#fef9c3; color:#854d0e; padding:2px 6px; border-radius:4px;">Mod: ${conditions['Moderate']}</span>
+                        <span style="background:#fee2e2; color:#991b1b; padding:2px 6px; border-radius:4px;">Sev: ${conditions['Severe']}</span>
+                    </div>
+                </div>
+                <div class="summary-card" style="border-left-color: #6366f1;">
+                     <span class="summary-label">Critical / Info</span>
+                     <div style="display:flex; justify-content:space-between; font-size:0.9rem; margin-top:5px;">
+                        <span>Bedridden: <b>${conditions['Bedridden']}</b></span>
+                        <span style="color:#94a3b8">Expired: ${conditions['Expired']}</span>
+                     </div>
+                </div>
+            `;
+
+            document.getElementById('summaryDashboard').innerHTML = html;
+        }
+
+        function renderTable(patients) {
+            const tbody = document.getElementById('patientList');
+            tbody.innerHTML = '';
+
+            if (patients.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">No patients match filters</td></tr>';
+                return;
+            }
+
+            patients.forEach(p => {
+                let statusClass = '';
+                let statusText = p.current_status;
+                let rowStyle = '';
+
+                // DATA NORMALIZATION
+                if (statusText === 'Active') statusText = 'Stable';
+
+                if (p.is_expired) {
+                    statusClass = 'status-expired';
+                    statusText = 'Expired';
+                    // Dull / Faded indication for expired (to contrast with alive)
+                    rowStyle = 'background-color: #f8fafc; color: #94a3b8; opacity: 0.75; filter: grayscale(1);';
+                } else {
+                    statusClass = `status-${statusText.toLowerCase()}`;
+                }
+
+                let notificationDot = p.has_doctor_update ? `<span style="display:inline-block; width:8px; height:8px; background-color:#ef4444; border-radius:50%; margin-right:5px;" title="Doctor Update"></span>` : '';
+
+                const row = `
+                    <tr onclick="window.location.href='patient_details_v4.html?id=${p.id}'" style="cursor: pointer; ${rowStyle}">
+                        <td style="font-weight: bold; color: #3b82f6;">${p.id}</td>
+                        <td>${notificationDot}<strong>${p.full_name}</strong><br><span style="font-size:0.8em; opacity: 0.8;">${p.disease}</span></td>
+                        <td>${p.age}</td>
+                        <td>${p.condition}</td>
+                        <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                        <td><button class="btn-view-premium">View <i class="fas fa-arrow-right" style="font-size: 0.8em;"></i></button></td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        async function exportData(format) {
+            // Get current filter values
+            const term = document.getElementById('searchTerm').value;
+            const status = document.getElementById('filterStatus').value;
+            const minAge = document.getElementById('minAge').value;
+            const maxAge = document.getElementById('maxAge').value;
+            const disease = document.getElementById('filterDisease').value;
+            const material = document.getElementById('filterMaterial').value;
+
+            // Build query params
+            const params = new URLSearchParams({
+                format: format,
+                search: term,
+                status: status,
+                min_age: minAge || 0,
+                max_age: maxAge || 150,
+                disease: disease,
+                material: material
+            });
+
+            const url = `${API_BASE}/export?${params.toString()}`;
+
+            if (window.Capacitor) {
+                try {
+                    // Show a quick loading state
+                    const btn = document.activeElement;
+                    const originalText = btn ? btn.innerHTML : '';
+                    if (btn && btn.tagName === 'BUTTON') {
+                        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+                        btn.disabled = true;
+                    }
+
+                    // Native Download
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('Download failed from server');
+
+                    const blob = await response.blob();
+                    const reader = new FileReader();
+
+                    reader.onloadend = async () => {
+                        const base64data = reader.result.split(',')[1];
+                        const fileName = `patients_export_${new Date().getTime()}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
+
+                        // Write the file to device Cache folder
+                        const savedFile = await window.Capacitor.Plugins.Filesystem.writeFile({
+                            path: fileName,
+                            data: base64data,
+                            directory: "CACHE",
+                            recursive: true
+                        });
+
+                        // Trigger the Native Share/Save Dialog
+                        await window.Capacitor.Plugins.Share.share({
+                            title: `Export ${fileName}`,
+                            url: savedFile.uri,
+                            dialogTitle: 'Save or Share Export'
+                        });
+
+                        if (btn && btn.tagName === 'BUTTON') {
+                            btn.innerHTML = originalText;
+                            btn.disabled = false;
+                        }
+                    };
+                    reader.readAsDataURL(blob);
+
+                } catch (e) {
+                    alert('Export failed: ' + e.message);
+                    console.error('Export error: ', e);
+                }
+            } else {
+                // Trigger normal browser download
+                window.location.href = url;
+            }
+        }
+
+        function clearFilters() {
+            document.getElementById('searchTerm').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('minAge').value = '';
+            document.getElementById('maxAge').value = '';
+            document.getElementById('filterDisease').value = '';
+            document.getElementById('filterMaterial').value = '';
+            filterPatients();
+        }
+
+        // Hide Head Nurse specific features if logged in as a normal doctor
+        document.addEventListener('DOMContentLoaded', () => {
+            const userRole = localStorage.getItem('user_role');
+            if (userRole && userRole !== 'head_nurse') {
+                const addBtn = document.querySelector('button[onclick*="register_patient"]');
+                if (addBtn) addBtn.style.display = 'none';
+            }
+        });
+    </script>
+
+</body>
+
+</html>

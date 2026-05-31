@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Patient Details</title>
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            padding-bottom: 90px;
+        }
+
+        /* Header */
+        .mobile-header {
+            background: white;
+            padding: 15px 20px 20px 20px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .back-btn {
+            background: #f1f5f9;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #334155;
+            text-decoration: none;
+            font-size: 1.1rem;
+        }
+
+        .header-info {
+            flex: 1;
+        }
+
+        .p-name {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .p-meta {
+            margin: 2px 0 0 0;
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .status-stable {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-moderate {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+
+        .status-severe,
+        .status-critical {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-expired {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        /* Scrollable Tabs */
+        .tabs-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding: 10px 0;
+            margin: 0 -20px;
+            padding-left: 20px;
+            padding-right: 20px;
+            scroll-snap-type: x mandatory;
+        }
+
+        .tabs-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-btn {
+            background: #f1f5f9;
+            color: #64748b;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            scroll-snap-align: start;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .tab-btn.active {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.2);
+        }
+
+        /* Content Area */
+        .tab-content {
+            display: none;
+            padding: 20px;
+            animation: fadeIn 0.2s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Overview Cards */
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            border: 1px solid #f1f5f9;
+        }
+
+        .card-title {
+            margin: 0 0 15px 0;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #334155;
+        }
+
+        /* AI Box */
+        .ai-box {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border: 1px solid #bbf7d0;
+        }
+
+        .ai-box .card-title {
+            color: #166534;
+        }
+
+        .ai-text {
+            color: #374151;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .ai-trend {
+            margin: 15px 0 0 0;
+            font-size: 0.85rem;
+            font-style: italic;
+            color: #166534;
+            opacity: 0.9;
+        }
+
+        /* Forms */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            font-family: inherit;
+            font-size: 0.95rem;
+            background: #f8fafc;
+        }
+
+        .btn-submit {
+            background: #2563eb;
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* List Items (Visits) */
+        .visit-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 15px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .visit-item:last-child {
+            border-bottom: none;
+        }
+
+        .v-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .v-date {
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .v-service {
+            font-size: 0.85rem;
+            color: #2563eb;
+            background: #eff6ff;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .v-metric {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .v-metric strong {
+            color: #334155;
+        }
+
+        /* Analytics */
+        .chart-container {
+            position: relative;
+            height: 250px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        /* Images */
+        .img-card {
+            background: white;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .img-wrap {
+            width: 100%;
+            height: 200px;
+            background: #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .img-info {
+            padding: 15px;
+        }
+
+        .img-title {
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .note-box {
+            background: #f8fafc;
+            border-left: 3px solid #3b82f6;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+        }
+
+        .note-box h4 {
+            margin: 0 0 5px 0;
+            font-size: 0.85rem;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .note-box p {
+            margin: 0;
+            font-size: 0.85rem;
+            color: #475569;
+        }
+
+        /* Floating Video Button */
+        .fab-video {
+            position: fixed;
+            bottom: 80px;
+            right: 20px;
+            background: #2563eb;
+            color: white;
+            width: 60px;
+            height: 60px;
+            border-radius: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+            cursor: pointer;
+            z-index: 1000;
+            transition: transform 0.2s;
+        }
+
+        .fab-video:active {
+            transform: scale(0.9);
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: center;
+            padding: 12px 0 calc(12px + env(safe-area-inset-bottom)) 0;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #2563eb;
+            text-decoration: none;
+            gap: 4px;
+        }
+
+        .nav-item i {
+            font-size: 1.3rem;
+        }
+
+        .nav-item span {
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="mobile-header">
+        <div class="header-top">
+            <a href="mobile_assigned_doctor_dashboard.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+            <div class="header-info">
+                <h1 class="p-name" id="pName">Loading...</h1>
+                <p class="p-meta" id="pDetails">ID: #... | Age: ...</p>
+            </div>
+            <span id="pStatus" class="status-badge status-stable">Stable</span>
+        </div>
+
+        <div class="tabs-container">
+            <button class="tab-btn active" onclick="showTab('overview')">Overview</button>
+            <button class="tab-btn" onclick="showTab('visits')">History</button>
+            <button class="tab-btn" onclick="showTab('analytics')">Vitals</button>
+            <button class="tab-btn" onclick="showTab('images')">Images</button>
+        </div>
+    </div>
+
+    <!-- Overview Tab -->
+    <div id="overview" class="tab-content active">
+        <div class="card ai-box">
+            <h3 class="card-title"><i class="fas fa-robot"></i> AI Summary</h3>
+            <p id="generalSummaryText" class="ai-text">Analyzing...</p>
+            <p id="trendOverviewText" class="ai-trend">-</p>
+        </div>
+
+        <div class="card">
+            <h3 class="card-title"><i class="fas fa-user-md" style="color:#3b82f6;"></i> Doctor's Care Plan</h3>
+            <form onsubmit="updateMedications(event)">
+                <div class="form-group">
+                    <label>Target Date (Optional)</label>
+                    <input type="date" id="suggestedDate">
+                </div>
+                <div class="form-group">
+                    <label>Prescriptions & Instructions</label>
+                    <textarea id="doctorSuggestions" rows="5" placeholder="Enter instructions..."></textarea>
+                </div>
+                <div style="font-size: 0.8rem; color: #94a3b8; margin-bottom: 15px;" id="timestampText"></div>
+                <button type="submit" class="btn-submit">Save & Notify Nurse</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Visits Tab -->
+    <div id="visits" class="tab-content">
+        <div class="card" style="padding: 0;">
+            <div id="visitList" style="padding: 5px;">
+                <p style="text-align:center; padding: 20px; color:#94a3b8;">Loading history...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Tab -->
+    <div id="analytics" class="tab-content">
+        <div class="card">
+            <h3 class="card-title">Blood Pressure</h3>
+            <div class="chart-container"><canvas id="bpChart"></canvas></div>
+        </div>
+        <div class="card">
+            <h3 class="card-title">Blood Sugar</h3>
+            <div class="chart-container"><canvas id="sugarChart"></canvas></div>
+        </div>
+        <div class="card">
+            <h3 class="card-title">Pulse Rate</h3>
+            <div class="chart-container"><canvas id="pulseChart"></canvas></div>
+        </div>
+    </div>
+
+    <!-- Images Tab -->
+    <div id="images" class="tab-content">
+        <div id="imagesContainer">
+            <p style="text-align:center; color:#94a3b8;">Loading images...</p>
+        </div>
+    </div>
+
+    <!-- Floating Video Call Button -->
+    <div class="fab-video" onclick="startVideoCall()">
+        <i class="fas fa-video"></i>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+        <a href="mobile_assigned_doctor_dashboard.html" class="nav-item">
+            <i class="fas fa-users"></i>
+            <span>My Patients</span>
+        </a>
+    </div>
+
+    <script src="api-config.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const patientId = urlParams.get('id');
+
+        if (!patientId) {
+            window.location.href = 'mobile_assigned_doctor_dashboard.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPatientDetails();
+            loadPatientImages();
+            loadVisits();
+            loadAnalytics();
+        });
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function loadPatientDetails() {
+            fetch(`${API_BASE}/patients/${patientId}`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('pName').innerText = data.full_name;
+                    document.getElementById('pDetails').innerText = `ID: #${data.id} | Age: ${data.age}`;
+
+                    const statusBadge = document.getElementById('pStatus');
+                    if (data.is_expired) {
+                        statusBadge.className = 'status-badge status-expired';
+                        statusBadge.innerText = 'Expired';
+                    } else {
+                        let statusText = data.current_status === 'Active' ? 'Stable' : data.current_status;
+                        statusBadge.className = `status-badge status-${statusText.toLowerCase()}`;
+                        statusBadge.innerText = statusText;
+                    }
+
+                    if (data.doctor_suggestions) {
+                        document.getElementById('doctorSuggestions').value = data.doctor_suggestions;
+                        if (data.doctor_suggestions_updated_at) {
+                            document.getElementById('timestampText').innerText = `Last Updated: ${data.doctor_suggestions_updated_at}`;
+                        }
+                    }
+                    if (data.doctor_suggested_date) {
+                        document.getElementById('suggestedDate').value = data.doctor_suggested_date;
+                    }
+
+                    if (data.ai_general_summary) {
+                        document.getElementById('generalSummaryText').innerText = data.ai_general_summary;
+                        document.getElementById('trendOverviewText').innerText = data.ai_trend_analysis || "";
+                    }
+                });
+        }
+
+        function loadPatientImages() {
+            const container = document.getElementById('imagesContainer');
+            fetch(`${API_BASE}/patients/${patientId}/images`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.length === 0) {
+                        container.innerHTML = '<p style="text-align:center; color:#94a3b8; padding: 20px;">No images uploaded.</p>';
+                        return;
+                    }
+                    container.innerHTML = data.map(img => {
+                        let aiSummary = (img.summary || "No summary").replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+                        let nurseNote = '';
+                        if (img.nurse_summary) {
+                            nurseNote = `
+                            <div class="note-box" style="border-left-color: #f59e0b; background: #fffbeb;">
+                                <h4><i class="fas fa-user-nurse"></i> Nurse Note</h4>
+                                <p>${img.nurse_summary}</p>
+                            </div>`;
+                        }
+
+                        return `
+                        <div class="img-card">
+                            <div class="img-wrap">
+                                <img src="${img.image_url}" onerror="this.src='https://placehold.co/400?text=Error';">
+                            </div>
+                            <div class="img-info">
+                                <div class="img-title">
+                                    <span>${img.type}</span>
+                                    <span style="font-size: 0.8rem; color:#64748b; font-weight:normal;">${img.date}</span>
+                                </div>
+                                ${nurseNote}
+                                <div class="note-box">
+                                    <h4><i class="fas fa-robot"></i> AI Summary</h4>
+                                    <p>${aiSummary}</p>
+                                </div>
+                                <div style="margin-top: 15px;">
+                                    <label style="font-size: 0.8rem; font-weight:600; color:#475569;">Doctor's Note:</label>
+                                    <textarea id="imgDesc_${img.id}" rows="2" style="width:100%; padding:8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.85rem; margin-top:5px;">${img.doctor_summary || ''}</textarea>
+                                    <button onclick="updateImageSummary(${img.id})" style="background:#f1f5f9; border:none; padding:6px 12px; border-radius:6px; font-weight:600; color:#2563eb; margin-top:5px;">Save Note</button>
+                                </div>
+                            </div>
+                        </div>`;
+                    }).join('');
+                });
+        }
+
+        function loadVisits() {
+            fetch(`${API_BASE}/patients/${patientId}/visits?t=${new Date().getTime()}`)
+                .then(res => res.json())
+                .then(data => {
+                    const list = document.getElementById('visitList');
+                    const completed = data.filter(v => v.is_completed).sort((a, b) => new Date(b.visit_date || b.scheduled_date) - new Date(a.visit_date || a.scheduled_date));
+
+                    if (completed.length === 0) {
+                        list.innerHTML = '<p style="text-align:center; padding: 20px; color:#94a3b8;">No visits recorded.</p>';
+                        return;
+                    }
+
+                    list.innerHTML = completed.map(v => `
+                        <div class="visit-item">
+                            <div class="v-row">
+                                <div class="v-date">${v.visit_date || v.scheduled_date}</div>
+                                <div class="v-service">${v.service_performed || 'N/A'}</div>
+                            </div>
+                            <div class="v-row" style="margin-top: 5px;">
+                                <div class="v-metric">BP: <strong>${v.bp || '-'}</strong></div>
+                                <div class="v-metric">Sugar: <strong>${v.sugar || '-'}</strong></div>
+                                <div class="v-metric">Pulse: <strong>${v.pulse || '-'}</strong></div>
+                            </div>
+                            <div style="font-size:0.85rem; color:#475569; margin-top:5px;">
+                                Condition: <strong>${v.condition_assessment || '-'}</strong>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        let bpChart, sugarChart, pulseChart;
+        function loadAnalytics() {
+            if (typeof Chart === 'undefined') return;
+            fetch(`${API_BASE}/patients/${patientId}/visits?t=${new Date().getTime()}`)
+                .then(res => res.json())
+                .then(data => {
+                    const completed = data.filter(v => v.is_completed).sort((a, b) => new Date(a.visit_date || a.scheduled_date) - new Date(b.visit_date || b.scheduled_date));
+                    const labels = completed.map(v => v.visit_date || v.scheduled_date);
+
+                    const systolic = [], diastolic = [], sugar = [], pulse = [];
+                    completed.forEach(v => {
+                        if (v.bp && v.bp.includes('/')) {
+                            const [sys, dia] = v.bp.split('/');
+                            systolic.push(parseInt(sys)); diastolic.push(parseInt(dia));
+                        } else { systolic.push(null); diastolic.push(null); }
+
+                        sugar.push(v.sugar && !isNaN(parseInt(v.sugar)) ? parseInt(v.sugar) : null);
+                        pulse.push(v.pulse && !isNaN(parseInt(v.pulse)) ? parseInt(v.pulse) : null);
+                    });
+
+                    const chartOptions = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } };
+
+                    if (bpChart) bpChart.destroy();
+                    bpChart = new Chart(document.getElementById('bpChart').getContext('2d'), {
+                        type: 'line', data: {
+                            labels, datasets: [
+                                { label: 'Systolic', data: systolic, borderColor: '#ef4444', tension: 0.3, spanGaps: true },
+                                { label: 'Diastolic', data: diastolic, borderColor: '#3b82f6', tension: 0.3, spanGaps: true }
+                            ]
+                        }, options: chartOptions
+                    });
+
+                    if (sugarChart) sugarChart.destroy();
+                    sugarChart = new Chart(document.getElementById('sugarChart').getContext('2d'), {
+                        type: 'line', data: {
+                            labels, datasets: [{
+                                label: 'Blood Sugar', data: sugar, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.3, spanGaps: true
+                            }]
+                        }, options: chartOptions
+                    });
+
+                    if (pulseChart) pulseChart.destroy();
+                    pulseChart = new Chart(document.getElementById('pulseChart').getContext('2d'), {
+                        type: 'line', data: {
+                            labels, datasets: [{
+                                label: 'Pulse', data: pulse, borderColor: '#8b5cf6', backgroundColor: 'rgba(139,92,246,0.1)', fill: true, tension: 0.3, spanGaps: true
+                            }]
+                        }, options: chartOptions
+                    });
+                });
+        }
+
+        async function updateMedications(e) {
+            e.preventDefault();
+            const suggestions = document.getElementById('doctorSuggestions').value;
+            const suggestedDate = document.getElementById('suggestedDate').value;
+            try {
+                const res = await fetch(`${API_BASE}/patients/${patientId}/medications`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ doctor_suggestions: suggestions, doctor_suggested_date: suggestedDate })
+                });
+                if (res.ok) { alert('Care plan updated!'); loadPatientDetails(); }
+                else alert('Failed to save');
+            } catch (err) { alert("Error saving suggestions"); }
+        }
+
+        async function updateImageSummary(imgId) {
+            const summary = document.getElementById(`imgDesc_${imgId}`).value;
+            try {
+                const res = await fetch(`${API_BASE}/visit-images/${imgId}/summary`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ doctor_summary: summary })
+                });
+                if (res.ok) alert('Note saved!');
+                else alert('Failed to update summary');
+            } catch (err) { alert("Error updating summary"); }
+        }
+
+        function startVideoCall() {
+            const doctorName = localStorage.getItem('assigned_doctor_name') || "Doctor";
+            const roomName = `PalliativeCare_Meeting_Patient_${patientId}`;
+            const jitsiUrl = `https://meet.jit.si/${roomName}#userInfo.displayName="${encodeURIComponent('Dr. ' + doctorName)}"`;
+            window.open(jitsiUrl, '_blank');
+        }
+    </script>
+</body>
+
+</html>

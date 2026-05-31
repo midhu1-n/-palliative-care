@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Palliative Care Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="login-body">
+
+    <div class="login-box">
+        <h1 style="color: white; margin-bottom: 10px; font-size: 2rem;">Welcome Back</h1>
+        <h3 style="color: #e2e8f0; margin-bottom: 30px; font-weight: 400;">Palliative Care Portal</h3>
+
+        <div class="input-group">
+            <input type="text" placeholder="Username" id="username" onkeypress="handleEnter(event)">
+        </div>
+        <div class="input-group">
+            <input type="password" placeholder="Password" id="password" onkeypress="handleEnter(event)">
+        </div>
+
+        <button onclick="login()">Sign In</button>
+
+        <div
+            style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2);">
+            <p style="color: #cbd5e1; margin: 0; margin-bottom: 5px;">New Patient? <a href="patient_signup.html"
+                    style="color: #60a5fa; text-decoration: none; font-weight: bold;">Register Here</a></p>
+            <p style="color: #cbd5e1; margin: 0;">Assigned Doctor? <a href="assigned_doctor_login.html"
+                    style="color: #10b981; text-decoration: none; font-weight: bold;">Login Here</a></p>
+        </div>
+    </div>
+
+    <script src="api-config.js"></script>
+
+    <script>
+        function handleEnter(event) {
+            if (event.key === 'Enter') {
+                login();
+            }
+        }
+
+        async function login() {
+            let user = document.getElementById("username").value;
+            let pass = document.getElementById("password").value;
+
+            // Legacy Login
+            if (user === "admin") {
+                const baseUrl = API_BASE.replace('/api', '');
+                window.location.href = `${baseUrl}/admin`;
+                return;
+            } else if (user === "headnurse") {
+                localStorage.setItem('user_role', 'head_nurse');
+                if ((window.Capacitor && window.Capacitor.isNativePlatform()) || window.innerWidth <= 768) {
+                    window.location.href = "mobile_dashboard_v4.html";
+                } else {
+                    window.location.href = "dashboard_v4.html";
+                }
+                return;
+            } else if (user === "doctor") {
+                localStorage.setItem('user_role', 'doctor');
+                window.location.href = "doctor_dashboard.html";
+                return;
+            }
+
+            // Patient API Login
+            try {
+                const res = await fetch(`${API_BASE}/patient-login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: user, password: pass })
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    localStorage.setItem('patient_id', data.patient_id);
+                    window.location.href = "patient_dashboard.html";
+                } else {
+                    alert(data.error || "Login Failed");
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Connection Error");
+            }
+        }
+    </script>
+
+</body>
+
+</html>

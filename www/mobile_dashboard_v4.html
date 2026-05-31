@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Palliative Care - Head Nurse</title>
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Modern Mobile Reset & Base */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            padding-bottom: 90px;
+            /* Space for bottom nav */
+            overflow-x: hidden;
+            width: 100vw;
+        }
+
+        /* Top Header */
+        .mobile-header {
+            background: white;
+            padding: 20px 20px 20px 20px;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 20px;
+        }
+
+        .header-title h1 {
+            margin: 0;
+            font-size: 1.6rem;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+        }
+
+        .header-title p {
+            margin: 4px 0 0 0;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .logout-btn {
+            background: #fee2e2;
+            color: #ef4444;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        /* Horizontal Scroll Stats Gallery */
+        .stats-gallery {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            gap: 15px;
+            padding: 0 20px 10px 20px;
+            margin-bottom: 5px;
+        }
+
+        .stats-gallery::-webkit-scrollbar {
+            display: none;
+        }
+
+        .stat-card {
+            flex: 0 0 85%;
+            scroll-snap-align: center;
+            padding: 24px;
+            border-radius: 20px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card .info h2 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 800;
+        }
+
+        .stat-card .info p {
+            margin: 5px 0 0 0;
+            font-size: 0.95rem;
+            opacity: 0.9;
+            font-weight: 500;
+        }
+
+        .stat-card i {
+            font-size: 3rem;
+            opacity: 0.3;
+        }
+
+        .bg-blue {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+        }
+
+        .bg-emerald {
+            background: linear-gradient(135deg, #10b981, #047857);
+        }
+
+        .bg-orange {
+            background: linear-gradient(135deg, #f97316, #c2410c);
+        }
+
+        /* Section Containers */
+        .section-title {
+            margin: 25px 20px 15px 20px;
+            font-size: 1.1rem;
+            color: #475569;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            padding: 0 20px;
+        }
+
+        .action-btn {
+            background: white;
+            border-radius: 16px;
+            padding: 20px 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: #334155;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            transition: transform 0.1s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .action-btn i {
+            font-size: 1.8rem;
+            margin-bottom: 12px;
+        }
+
+        .action-btn span {
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .list-panel {
+            background: white;
+            border-radius: 20px;
+            margin: 0 20px 20px 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            overflow: hidden;
+        }
+
+        .list-header {
+            padding: 15px 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+            color: #334155;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .list-item {
+            padding: 15px 20px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .item-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: #1e293b;
+        }
+
+        .item-sub {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .btn-approve {
+            flex: 1;
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .btn-reject {
+            flex: 1;
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 20px;
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 calc(12px + env(safe-area-inset-bottom)) 0;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #94a3b8;
+            text-decoration: none;
+            gap: 4px;
+        }
+
+        .nav-item.active {
+            color: #2563eb;
+        }
+
+        .nav-item i {
+            font-size: 1.3rem;
+        }
+
+        .nav-item span {
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="mobile-header">
+        <div class="header-title">
+            <h1>Welcome, Admin</h1>
+            <p id="currentDate">loading...</p>
+        </div>
+        <button class="logout-btn" onclick="logout()">
+            <i class="fas fa-sign-out-alt"></i>
+        </button>
+    </div>
+
+    <!-- Stats Carousel -->
+    <div class="stats-gallery">
+        <div class="stat-card bg-blue">
+            <div class="info">
+                <h2 id="totalPatients">-</h2>
+                <p>Total Patients</p>
+            </div>
+            <i class="fas fa-users"></i>
+        </div>
+        <div class="stat-card bg-orange">
+            <div class="info">
+                <h2 id="severePatients">-</h2>
+                <p>Severe / Critical</p>
+            </div>
+            <i class="fas fa-procedures"></i>
+        </div>
+        <div class="stat-card bg-emerald">
+            <div class="info">
+                <h2 id="stablePatients">-</h2>
+                <p>Stable Cases</p>
+            </div>
+            <i class="fas fa-smile"></i>
+        </div>
+    </div>
+
+    <div class="section-title">Quick Actions</div>
+    <div class="action-grid">
+        <a href="register_patient.html" class="action-btn">
+            <i class="fas fa-user-plus" style="color: #3b82f6;"></i>
+            <span>Register Patient</span>
+        </a>
+        <a href="visits_v4.html" class="action-btn">
+            <i class="fas fa-calendar-alt" style="color: #8b5cf6;"></i>
+            <span>Schedule Visit</span>
+        </a>
+        <a href="equipment.html" class="action-btn">
+            <i class="fas fa-box-open" style="color: #10b981;"></i>
+            <span>Inventory</span>
+        </a>
+        <a href="map.html" class="action-btn">
+            <i class="fas fa-map-marked-alt" style="color: #f59e0b;"></i>
+            <span>Map Routing</span>
+        </a>
+    </div>
+
+    <div class="section-title">Management Queue</div>
+
+    <div class="list-panel">
+        <div class="list-header"><i class="fas fa-user-clock" style="color:#f59e0b;"></i> New Patient Approvals</div>
+        <div id="pendingList">
+            <div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+    </div>
+
+    <div class="list-panel">
+        <div class="list-header"><i class="fas fa-calendar-check" style="color:#3b82f6;"></i> Visit Requests</div>
+        <div id="visitReqList">
+            <div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+    </div>
+
+    <div class="list-panel">
+        <div class="list-header"><i class="fas fa-dolly" style="color:#10b981;"></i> Material Requests</div>
+        <div id="materialReqList">
+            <div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading...</div>
+        </div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+        <a href="mobile_dashboard_v4.html" class="nav-item active"><i class="fas fa-home"></i><span>Home</span></a>
+        <a href="patients_v4.html" class="nav-item"><i class="fas fa-users"></i><span>Patients</span></a>
+        <a href="visits_v4.html" class="nav-item"><i class="fas fa-calendar-check"></i><span>Visits</span></a>
+        <a href="equipment.html" class="nav-item"><i class="fas fa-box-open"></i><span>Stock</span></a>
+    </div>
+
+    <script src="api-config.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const options = { weekday: 'short', month: 'short', day: 'numeric' };
+            document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', options);
+            loadDashboardData();
+        });
+
+        async function loadDashboardData() {
+            try {
+                const res = await fetch(`${API_BASE}/analytics`);
+                const data = await res.json();
+                document.getElementById('totalPatients').innerText = data.total || 0;
+                document.getElementById('stablePatients').innerText = (data.status.stable || 0) + (data.status.active || 0);
+                document.getElementById('severePatients').innerText = (data.status.severe || 0) + (data.status.critical || 0);
+                loadRequests();
+            } catch (error) { console.error("Error loading stats", error); }
+        }
+
+        async function loadRequests() {
+            try {
+                const res = await fetch(`${API_BASE}/head-nurse-requests`);
+                const data = await res.json();
+
+                // Pending Patients
+                const pendingHtml = data.pending_patients.length ? data.pending_patients.map(p => `
+                    <div class="list-item">
+                        <div>
+                            <div class="item-title">${p.full_name} (${p.age})</div>
+                            <div class="item-sub">${p.condition} | ${p.phone}</div>
+                        </div>
+                        <div class="btn-row">
+                            <button onclick="handleRequest('patient', ${p.id}, 'approve')" class="btn-approve">Approve</button>
+                            <button onclick="handleRequest('patient', ${p.id}, 'reject')" class="btn-reject">Reject</button>
+                        </div>
+                    </div>
+                `).join('') : '<div class="empty-state">No pending approvals</div>';
+                document.getElementById('pendingList').innerHTML = pendingHtml;
+
+                // Visit Requests
+                const visitHtml = data.visit_requests.length ? data.visit_requests.map(v => `
+                    <div class="list-item">
+                        <div>
+                            <div class="item-title">${v.patient__full_name}</div>
+                            <div class="item-sub">Date: ${v.requested_date || 'Any'} | ${v.reason}</div>
+                        </div>
+                        <div class="btn-row">
+                            <button onclick="handleRequest('visit', ${v.id}, 'approve', {patientId: ${v.patient_id}})" class="btn-approve">Approve</button>
+                            <button onclick="handleRequest('visit', ${v.id}, 'reject')" class="btn-reject">Reject</button>
+                        </div>
+                    </div>
+                `).join('') : '<div class="empty-state">No visit requests</div>';
+                document.getElementById('visitReqList').innerHTML = visitHtml;
+
+                // Material Requests
+                const matHtml = data.material_requests.length ? data.material_requests.map(m => `
+                    <div class="list-item">
+                        <div>
+                            <div class="item-title">${m.patient__full_name}</div>
+                            <div class="item-sub">${m.material_name} (Qty: ${m.quantity})</div>
+                        </div>
+                        <div class="btn-row">
+                            <button onclick="handleRequest('material', ${m.id}, 'approve', {patientId: ${m.patient__id}, itemName: '${m.material_name}'})" class="btn-approve">Approve</button>
+                            <button onclick="handleRequest('material', ${m.id}, 'reject')" class="btn-reject">Reject</button>
+                        </div>
+                    </div>
+                `).join('') : '<div class="empty-state">No material requests</div>';
+                document.getElementById('materialReqList').innerHTML = matHtml;
+
+            } catch (e) {
+                document.querySelectorAll('.empty-state').forEach(el => el.innerText = "Error loading data");
+            }
+        }
+
+        async function handleRequest(type, id, action, extraData = {}) {
+            if (type === 'material' && action === 'approve') {
+                const { patientId, itemName } = extraData;
+                fetch(`${API_BASE}/head-nurse-requests`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type, id, action })
+                }).then(r => {
+                    if (r.ok) window.location.href = `patient_details_v4.html?id=${patientId}&allocate=true&item=${encodeURIComponent(itemName)}`;
+                });
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/head-nurse-requests`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type, id, action })
+                });
+                if (res.ok) {
+                    loadRequests();
+                } else {
+                    alert("Action failed");
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                localStorage.removeItem('user_role');
+                window.location.href = 'index.html';
+            }
+        }
+
+        // Hide Head Nurse specific features if logged in as a normal doctor
+        document.addEventListener('DOMContentLoaded', () => {
+            const userRole = localStorage.getItem('user_role');
+            if (userRole && userRole !== 'head_nurse') {
+                // Hide 'Register Patient' button (3rd in action grid)
+                const actionBtns = document.querySelectorAll('.action-grid .action-btn');
+                if (actionBtns.length >= 3) {
+                    actionBtns[2].style.display = 'none';
+                }
+
+                // Hide Material Requests section
+                const materialSection = document.querySelector('.list-header .fa-dolly')?.closest('div');
+                if (materialSection) {
+                    materialSection.style.display = 'none';
+                    const materialList = document.getElementById('materialList');
+                    if (materialList) {
+                        materialList.style.display = 'none';
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

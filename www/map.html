@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Palliative Care - Map Routing</title>
+    <!-- Stylesheets & Fonts -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- SortableJS -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+
+    <style>
+        .map-container {
+            display: flex;
+            gap: 20px;
+            height: calc(100vh - 120px);
+            margin-top: 20px;
+        }
+
+        #map {
+            flex-grow: 1;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            z-index: 1;
+            /* Keep leaflet under modals/nav */
+        }
+
+        .route-sidebar {
+            width: 350px;
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #e2e8f0;
+        }
+
+        .route-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 10px;
+        }
+
+        .route-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            list-style: none;
+            padding: 0;
+            margin: 0 0 15px 0;
+        }
+
+        .route-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: grab;
+            transition: all 0.2s;
+        }
+
+        .route-item.sortable-ghost {
+            opacity: 0.5;
+            background: #e2e8f0;
+        }
+
+        .route-item:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .route-item .drag-handle {
+            color: #94a3b8;
+            cursor: grab;
+        }
+
+        .route-item-info {
+            flex-grow: 1;
+        }
+
+        .route-item-name {
+            font-weight: 600;
+            color: #1e293b;
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        .route-item-address {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin: 2px 0 0 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 220px;
+        }
+
+        .route-item-remove {
+            color: #ef4444;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 5px;
+        }
+
+        .route-item-remove:hover {
+            color: #b91c1c;
+        }
+
+        .btn-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-panel .btn {
+            padding: 12px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+        .btn-optimize {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-optimize:hover {
+            background: #2563eb;
+        }
+
+        .btn-schedule {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-schedule:hover {
+            background: #059669;
+        }
+
+        .btn-clear {
+            background: #fef2f2;
+            color: #ef4444;
+            border: 1px solid #fca5a5 !important;
+        }
+
+        .btn-clear:hover {
+            background: #fee2e2;
+        }
+
+        .date-picker-wrap {
+            margin-bottom: 15px;
+        }
+
+        .date-picker-wrap label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #475569;
+            font-size: 0.9rem;
+        }
+
+        .date-picker-wrap input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+        }
+
+        @media (max-width: 768px) {
+            .map-container {
+                flex-direction: column;
+                height: auto;
+            }
+
+            #map {
+                height: 400px;
+                flex-shrink: 0;
+            }
+
+            .route-sidebar {
+                width: 100%;
+                margin-bottom: 80px;
+                /* Spacer for bottom nav */
+            }
+        }
+
+        /* Custom map marker icons */
+        .clinic-marker {
+            color: #3b82f6;
+            text-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Desktop Sidebar -->
+    <div class="sidebar">
+        <h2 id="sidebarTitle">Navigation</h2>
+        <a href="dashboard_v4.html" id="dashLink">Dashboard</a>
+        <a href="patients_v4.html" id="patientsLink">Patients</a>
+        <a href="visits_v4.html" id="visitsLink">Visits</a>
+        <a href="equipment.html">Equipment</a>
+        <a href="analytics.html">Analytics</a>
+        <a href="map.html" class="active"><i class="fas fa-map-marked-alt"></i> Map Routing</a>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h1 style="margin: 0; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-route" style="color: var(--accent-color)"></i> Daily Route Planner
+            </h1>
+            <span
+                style="background: white; padding: 8px 15px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; box-shadow: 0 2px 5px rgba(0,0,0,0.05); color: #64748b;">
+                <span id="patientCount">0</span> Available Patients
+            </span>
+        </div>
+
+        <div class="map-container">
+            <!-- Map Display -->
+            <div id="map"></div>
+
+            <!-- Routing UI -->
+            <div class="route-sidebar">
+                <div class="route-header">
+                    <h3 style="margin: 0;">Selected Patients (<span id="selectedCount">0</span>)</h3>
+                    <button class="btn btn-clear" onclick="clearRoute()"
+                        style="padding: 5px 10px; font-size: 0.8rem;">Clear</button>
+                </div>
+
+                <div style="margin-bottom: 15px;">
+                    <select id="patientSelectDropdown"
+                        style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-family: inherit; font-size: 0.95rem;"
+                        onchange="addPatientFromDropdown(this)">
+                        <option value="">+ Add Patient from List...</option>
+                    </select>
+                </div>
+
+                <p style="font-size: 0.85rem; color: #64748b; margin-top: 0; margin-bottom: 10px; text-align: center;">
+                    Select from list or click map markers. Drag below to reorder.</p>
+
+                <ul class="route-list" id="routeList">
+                    <!-- JS fills this via Sortable -->
+                    <div id="emptyState" style="text-align: center; color: #94a3b8; margin-top: 50px; padding: 20px;">
+                        <i class="fas fa-map-pin fa-3x" style="margin-bottom: 15px; opacity: 0.5;"></i>
+                        <p>No patients selected for the route.</p>
+                    </div>
+                </ul>
+
+                <div class="btn-panel">
+                    <button class="btn btn-optimize" onclick="autoOptimizeRoute()" id="btnOptimize">
+                        <i class="fas fa-magic"></i> Auto-Optimize Route
+                    </button>
+
+                    <div class="date-picker-wrap"
+                        style="margin-top: 15px; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+                        <label>Date to Schedule For</label>
+                        <input type="date" id="scheduleDate" required>
+                    </div>
+
+                    <button class="btn btn-schedule" onclick="acceptAndSchedule()" id="btnSchedule">
+                        <i class="fas fa-calendar-plus"></i> Accept & Schedule Batch
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation for Mobile -->
+    <div class="bottom-nav">
+        <div class="bottom-nav-container">
+            <a href="dashboard_v4.html" class="bottom-nav-item" id="mobileDashLink">
+                <i class="fas fa-home"></i><span>Dashboard</span>
+            </a>
+            <a href="patients_v4.html" class="bottom-nav-item" id="mobilePatientsLink">
+                <i class="fas fa-users"></i><span>Patients</span>
+            </a>
+            <a href="map.html" class="bottom-nav-item active">
+                <i class="fas fa-map-marked-alt"></i><span>Routing</span>
+            </a>
+            <a href="visits_v4.html" class="bottom-nav-item" id="mobileVisitsLink">
+                <i class="fas fa-calendar-check"></i><span>Visits</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- API configuration -->
+    <script src="api-config.js"></script>
+
+    <script>
+        // --- Globals ---
+        let map;
+        let polylineLayer = null;
+        let markersObj = {}; // Quick lookup for marker objects { patientId: marker }
+        let allPatients = []; // Holds full fetched list
+        let selectedPatientIds = []; // Active sequence
+        let userLocation = null; // {lat, lng}
+
+        // Kerala coordinates roughly for default center
+        const DEFAULT_CENTER = [10.8505, 76.2711];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Role Auth
+            const role = localStorage.getItem('user_role');
+            if (role === 'doctor') {
+                document.getElementById('sidebarTitle').innerText = 'Doctor';
+                document.getElementById('dashLink').href = 'doctor_dashboard.html';
+                document.getElementById('mobileDashLink').href = 'doctor_dashboard.html';
+            } else if (!role) {
+                window.location.href = 'index.html';
+            }
+
+            // Set default date to today
+            document.getElementById('scheduleDate').valueAsDate = new Date();
+
+            initMap();
+            initSortable();
+            fetchPatientsData();
+        });
+
+        // --- Core Initialization ---
+
+        function initMap() {
+            // Initialize Leaflet Map
+            map = L.map('map').setView(DEFAULT_CENTER, 7);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            // Attempt to get user GPS for anchoring optimization
+            if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(pos => {
+                    userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+                    // Add a special marker for the "Clinic" / User
+                    const homeIcon = L.divIcon({
+                        html: '<i class="fas fa-hospital fa-2x clinic-marker"></i>',
+                        className: '',
+                        iconSize: [24, 24],
+                        iconAnchor: [12, 24]
+                    });
+                    L.marker([userLocation.lat, userLocation.lng], { icon: homeIcon })
+                        .addTo(map)
+                        .bindPopup("<b>Current Clinic Location (Start Point)</b>");
+
+                    // Recenter
+                    map.setView([userLocation.lat, userLocation.lng], 13);
+                }, err => {
+                    console.log("Location not permitted. Free-roaming map.");
+                });
+            }
+        }
+
+        function initSortable() {
+            const listEl = document.getElementById('routeList');
+            new Sortable(listEl, {
+                animation: 150,
+                handle: '.drag-handle',
+                ghostClass: 'sortable-ghost',
+                onEnd: function () {
+                    // Update array order based on DOM order
+                    syncArrayWithDOM();
+                    drawRouteLine();
+                }
+            });
+        }
+
+        function fetchPatientsData() {
+            fetch(`${API_BASE}/patients`)
+                .then(res => res.json())
+                .then(data => {
+                    // Filter down to patients who actually possess coordinates
+                    allPatients = data.filter(p => p.latitude && p.longitude && p.latitude !== 0);
+
+                    // Sort alphabetically for the dropdown
+                    allPatients.sort((a, b) => a.full_name.localeCompare(b.full_name));
+
+                    document.getElementById('patientCount').innerText = allPatients.length;
+
+                    // Populate dropdown
+                    const selectEl = document.getElementById('patientSelectDropdown');
+                    allPatients.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = `${p.full_name} (${p.disease})`;
+                        selectEl.appendChild(opt);
+                    });
+
+                    renderMarkers();
+
+                    if (allPatients.length > 0 && !userLocation) {
+                        // Fit bounds to patients if we don't know where user is
+                        const lats = allPatients.map(p => p.latitude);
+                        const lngs = allPatients.map(p => p.longitude);
+                        map.fitBounds([
+                            [Math.min(...lats), Math.min(...lngs)],
+                            [Math.max(...lats), Math.max(...lngs)]
+                        ], { padding: [50, 50] });
+                    }
+                })
+                .catch(err => console.error("Error fetching patients:", err));
+        }
+
+        // --- Map Visuals ---
+
+        const defaultIcon = new L.Icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+        const selectedIcon = new L.Icon({
+            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-green.png',
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+            iconSize: [25, 41],
+            iconAnchor: [12, 41],
+            popupAnchor: [1, -34],
+            shadowSize: [41, 41]
+        });
+
+        function renderMarkers() {
+            allPatients.forEach(p => {
+                const marker = L.marker([p.latitude, p.longitude], { icon: defaultIcon }).addTo(map);
+
+                // Tooltip
+                marker.bindTooltip(`<b>${p.full_name}</b><br>${p.disease} | ${p.current_status}`);
+
+                // Click to toggle
+                marker.on('click', () => {
+                    togglePatientInRoute(p.id, marker);
+                });
+
+                markersObj[p.id] = marker;
+            });
+        }
+
+        // --- State Management ---
+
+        function addPatientFromDropdown(selectEl) {
+            const id = parseInt(selectEl.value);
+            if (!id || isNaN(id)) return;
+
+            if (selectedPatientIds.includes(id)) {
+                alert("This patient is already in your route!");
+            } else {
+                const markerObj = markersObj[id];
+                if (markerObj) {
+                    togglePatientInRoute(id, markerObj);
+                    // Open tooltip and pan map
+                    markerObj.openTooltip();
+                    map.setView(markerObj.getLatLng(), 14);
+                }
+            }
+            // Reset dropdown
+            selectEl.value = "";
+        }
+
+        function getNumberedIcon(number) {
+            return L.divIcon({
+                className: 'numbered-marker',
+                html: `<div style="
+                    background-color: #10b981; 
+                    color: white; 
+                    border-radius: 50%; 
+                    width: 30px; 
+                    height: 30px; 
+                    display: flex; 
+                    align-items: center; 
+                    justify-content: center; 
+                    font-weight: bold; 
+                    border: 2px solid white; 
+                    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+                ">${number}</div>`,
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+        }
+
+        function togglePatientInRoute(id, markerObj) {
+            const index = selectedPatientIds.indexOf(id);
+            if (index === -1) {
+                // Add to route
+                selectedPatientIds.push(id);
+                // Icon will be updated in updateMarkerNumbers
+            } else {
+                // Remove from route
+                selectedPatientIds.splice(index, 1);
+                markerObj.setIcon(defaultIcon);
+            }
+            updateSidebarUI();
+            drawRouteLine();
+            updateMarkerNumbers();
+        }
+
+        function removePatient(id) {
+            const index = selectedPatientIds.indexOf(id);
+            if (index > -1) {
+                selectedPatientIds.splice(index, 1);
+                if (markersObj[id]) {
+                    markersObj[id].setIcon(defaultIcon);
+                }
+                updateSidebarUI();
+                drawRouteLine();
+                updateMarkerNumbers();
+            }
+        }
+
+        function clearRoute() {
+            selectedPatientIds = [];
+            // Reset all icons
+            Object.values(markersObj).forEach(m => m.setIcon(defaultIcon));
+            updateSidebarUI();
+            drawRouteLine();
+            updateMarkerNumbers();
+        }
+
+        function updateMarkerNumbers() {
+            selectedPatientIds.forEach((id, index) => {
+                if (markersObj[id]) {
+                    markersObj[id].setIcon(getNumberedIcon(index + 1));
+                }
+            });
+        }
+
+        function syncArrayWithDOM() {
+            const listEl = document.getElementById('routeList');
+            const items = listEl.querySelectorAll('.route-item');
+            const newArray = [];
+            items.forEach(item => {
+                newArray.push(parseInt(item.getAttribute('data-id')));
+            });
+            selectedPatientIds = newArray;
+            updateMarkerNumbers();
+        }
+
+        function updateSidebarUI() {
+            const listEl = document.getElementById('routeList');
+            const emptyEl = document.getElementById('emptyState');
+            document.getElementById('selectedCount').innerText = selectedPatientIds.length;
+
+            if (selectedPatientIds.length === 0) {
+                listEl.innerHTML = '';
+                listEl.appendChild(emptyEl);
+                emptyEl.style.display = 'block';
+                return;
+            }
+
+            // Hide empty state if building from scratch
+            if (emptyEl && emptyEl.parentNode === listEl) {
+                listEl.removeChild(emptyEl);
+            }
+
+            listEl.innerHTML = ''; // Rebuild DOM to match array sequence exactly
+
+            selectedPatientIds.forEach((id, index) => {
+                const patient = allPatients.find(p => p.id === id);
+                if (!patient) return;
+
+                const li = document.createElement('li');
+                li.className = 'route-item';
+                li.setAttribute('data-id', id);
+
+                li.innerHTML = `
+                    <div class="drag-handle"><i class="fas fa-grip-vertical"></i></div>
+                    <div class="route-item-info">
+                        <div style="font-size: 0.75rem; color: var(--accent-color); font-weight: bold; margin-bottom: 2px;">Stop ${index + 1}</div>
+                        <p class="route-item-name">${patient.full_name}</p>
+                        <p class="route-item-address">${patient.address}</p>
+                    </div>
+                    <button class="route-item-remove" onclick="removePatient(${id})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                `;
+                listEl.appendChild(li);
+            });
+
+            // Re-append empty state hidden so it's ready
+            listEl.appendChild(emptyEl);
+            emptyEl.style.display = 'none';
+        }
+
+        // --- Routing Engine (OSRM) ---
+
+        function drawRouteLine() {
+            // Remove old line
+            if (polylineLayer) {
+                map.removeLayer(polylineLayer);
+                polylineLayer = null;
+            }
+
+            if (selectedPatientIds.length < 2 && !userLocation) {
+                return; // Need at least 2 points to draw a logical line
+            }
+
+            // Build coordinate string for OSRM: {lng},{lat};{lng},{lat}
+            let coords = [];
+
+            // If we have user GPS, anchor it as starting point A
+            if (userLocation && selectedPatientIds.length > 0) {
+                coords.push(`${userLocation.lng},${userLocation.lat}`);
+            }
+
+            // Append all patient coordinates in array order
+            selectedPatientIds.forEach(id => {
+                const p = allPatients.find(p => p.id === id);
+                if (p) coords.push(`${p.longitude},${p.latitude}`);
+            });
+
+            if (coords.length < 2) return;
+
+            const coordString = coords.join(';');
+            const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
+
+            fetch(osrmUrl)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.code === 'Ok' && data.routes.length > 0) {
+                        // Extract GeoJSON geometry and parse to Leaflet format
+                        const geoLngLat = data.routes[0].geometry.coordinates;
+                        // OSRM returns [lng, lat], Leaflet wants [lat, lng]
+                        const latLngs = geoLngLat.map(coord => [coord[1], coord[0]]);
+
+                        polylineLayer = L.polyline(latLngs, {
+                            color: '#10b981', // Emerald green
+                            weight: 5,
+                            opacity: 0.8,
+                            lineJoin: 'round'
+                        }).addTo(map);
+
+                        // Fit the view neatly
+                        map.fitBounds(polylineLayer.getBounds(), { padding: [30, 30] });
+                    } else {
+                        throw new Error("OSRM Routing failed or impossible");
+                    }
+                })
+                .catch(err => {
+                    console.warn("Falling back to straight lines. " + err.message);
+                    // Graceful fallback to straight lines across the points
+                    const rawPts = coords.map(c => {
+                        const s = c.split(',');
+                        return [parseFloat(s[1]), parseFloat(s[0])]; // lat, lng
+                    });
+                    polylineLayer = L.polyline(rawPts, { color: '#94a3b8', weight: 4, dashArray: '10, 10' }).addTo(map);
+                });
+        }
+
+        // --- Optimization Engine ---
+
+        // Simple Haversine approximation
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const p = 0.017453292519943295;    // Math.PI / 180
+            const c = Math.cos;
+            const a = 0.5 - c((lat2 - lat1) * p) / 2 +
+                c(lat1 * p) * c(lat2 * p) *
+                (1 - c((lon2 - lon1) * p)) / 2;
+            return 12742 * Math.asin(Math.sqrt(a)); // 2 * R; R = 6371 km
+        }
+
+        function autoOptimizeRoute() {
+            if (selectedPatientIds.length < 2) {
+                alert("Need at least 2 patients selected to optimize.");
+                return;
+            }
+
+            const btn = document.getElementById('btnOptimize');
+            const ogHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Optimizing...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                // Setup Nearest Neighbor Matrix
+                let unvisited = [...selectedPatientIds];
+                let ordered = [];
+
+                // Determine starting coordinate (Device location or first patient)
+                let currentPos = null;
+                if (userLocation) {
+                    currentPos = { lat: userLocation.lat, lng: userLocation.lng };
+                } else {
+                    // Pick the very first patient they clicked as the starting anchor
+                    const firstP = allPatients.find(p => p.id === unvisited[0]);
+                    currentPos = { lat: firstP.latitude, lng: firstP.longitude };
+                    ordered.push(unvisited[0]);
+                    unvisited.splice(0, 1);
+                }
+
+                while (unvisited.length > 0) {
+                    let nearestId = -1;
+                    let minD = Infinity;
+                    let targetIndex = -1;
+
+                    for (let i = 0; i < unvisited.length; i++) {
+                        const candidate = allPatients.find(p => p.id === unvisited[i]);
+                        const d = getDistance(currentPos.lat, currentPos.lng, candidate.latitude, candidate.longitude);
+                        if (d < minD) {
+                            minD = d;
+                            nearestId = unvisited[i];
+                            targetIndex = i;
+                        }
+                    }
+
+                    ordered.push(nearestId);
+                    unvisited.splice(targetIndex, 1);
+
+                    const nextP = allPatients.find(p => p.id === nearestId);
+                    currentPos = { lat: nextP.latitude, lng: nextP.longitude };
+                }
+
+                // Apply changes
+                selectedPatientIds = ordered;
+                updateSidebarUI();
+                drawRouteLine();
+                updateMarkerNumbers();
+
+                btn.innerHTML = ogHtml;
+                btn.disabled = false;
+            }, 500); // UI visual delay
+        }
+
+        // --- Network Action ---
+
+        function acceptAndSchedule() {
+            if (selectedPatientIds.length === 0) {
+                alert("Please add patients to the route to schedule.");
+                return;
+            }
+
+            const dateStr = document.getElementById('scheduleDate').value;
+            if (!dateStr) {
+                alert("Please select a valid date for the batch schedule.");
+                return;
+            }
+
+            const btn = document.getElementById('btnSchedule');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Scheduling...';
+            btn.disabled = true;
+
+            fetch(`${API_BASE}/visits/batch`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    date: dateStr,
+                    patient_ids: selectedPatientIds
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) throw new Error(data.error);
+                    alert(`Success: ${data.message}`);
+                    // Redirect user gracefully to the visits calendar for that date view
+                    window.location.href = `visits_v4.html?date=${dateStr}`;
+                })
+                .catch(err => {
+                    console.error(err);
+                    alert("Failed to schedule batch: " + err.message);
+                    btn.innerHTML = '<i class="fas fa-calendar-plus"></i> Accept & Schedule Batch';
+                    btn.disabled = false;
+                });
+        }
+    </script>
+</body>
+
+</html>

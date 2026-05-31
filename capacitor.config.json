@@ -1,0 +1,9 @@
+{
+  "appId": "com.palliative.app",
+  "appName": "Palliative Care",
+  "webDir": "www",
+  "server": {
+    "url": "http://10.132.62.157:8000",
+    "cleartext": true
+  }
+}

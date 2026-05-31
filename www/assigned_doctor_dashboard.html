@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Assigned Doctor Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .btn-view-premium {
+            background: rgba(37, 99, 235, 0.1);
+            color: #2563eb;
+            border: 1px solid rgba(37, 99, 235, 0.2);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+        }
+
+        .btn-view-premium:hover {
+            background: #2563eb;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2 id="doctorName">Doctor</h2>
+        <a href="assigned_doctor_dashboard.html" class="active">My Patients</a>
+        <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.1);">
+            <a href="assigned_doctor_login.html"
+                onclick="localStorage.removeItem('user_role'); localStorage.removeItem('assigned_doctor_id');">Logout</a>
+        </div>
+    </div>
+
+    <div class="main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h1>My Assigned Patients</h1>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Condition</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="patientList">
+                <!-- Data goes here -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Bottom Navigation for Mobile -->
+    <div class="bottom-nav">
+        <div class="bottom-nav-container">
+            <a href="assigned_doctor_dashboard.html" class="bottom-nav-item active">
+                <i class="fas fa-users"></i>
+                <span>My Patients</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- API Configuration -->
+    <script src="api-config.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const docName = localStorage.getItem('assigned_doctor_name');
+            if (docName) {
+                document.getElementById('doctorName').innerText = "Dr. " + docName;
+            }
+            fetchAssignedPatients();
+        });
+
+        async function fetchAssignedPatients() {
+            try {
+                const docId = localStorage.getItem('assigned_doctor_id');
+                if (!docId) {
+                    window.location.href = "assigned_doctor_login.html";
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/doctors/${docId}/patients`);
+                const patients = await response.json();
+                renderTable(patients);
+            } catch (error) {
+                console.error("Error loading assigned patients:", error);
+            }
+        }
+
+        function renderTable(patients) {
+            const tbody = document.getElementById('patientList');
+            tbody.innerHTML = '';
+
+            if (patients.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 20px;">No patients assigned yet</td></tr>';
+                return;
+            }
+
+            patients.forEach(p => {
+                let statusClass = '';
+                let statusText = p.current_status;
+                let rowStyle = '';
+
+                if (statusText === 'Active') statusText = 'Stable';
+
+                if (p.is_expired) {
+                    statusClass = 'status-expired';
+                    statusText = 'Expired';
+                    rowStyle = 'background-color: #f8fafc; color: #94a3b8; opacity: 0.75; filter: grayscale(1);';
+                } else {
+                    statusClass = `status-${statusText.toLowerCase()}`;
+                }
+
+                const row = `
+                    <tr onclick="window.location.href='patient_details_doctor.html?id=${p.id}'" style="cursor: pointer; ${rowStyle}">
+                        <td style="font-weight: bold; color: #3b82f6;">${p.id}</td>
+                        <td><strong>${p.full_name}</strong><br><span style="font-size:0.8em; opacity: 0.8;">${p.disease}</span></td>
+                        <td>${p.age}</td>
+                        <td>${p.condition}</td>
+                        <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                        <td><button class="btn-view-premium">View <i class="fas fa-arrow-right" style="font-size: 0.8em;"></i></button></td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Doctor Login - Palliative Care</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="login-body">
+
+    <div class="login-box">
+        <h1 style="color: white; margin-bottom: 10px; font-size: 2rem;">Doctor Portal</h1>
+        <h3 style="color: #e2e8f0; margin-bottom: 30px; font-weight: 400;">Palliative Care System</h3>
+
+        <div class="input-group">
+            <input type="text" placeholder="Username" id="username">
+        </div>
+        <div class="input-group">
+            <input type="password" placeholder="Password" id="password">
+        </div>
+
+        <button onclick="login()">Sign In</button>
+        <p style="margin-top: 20px; color: #cbd5e1; font-size: 0.9rem;">
+            <a href="index.html" style="color: #cbd5e1; text-decoration: none;">&larr; Back to Main Login</a>
+        </p>
+    </div>
+
+    <script>
+        function login() {
+            let user = document.getElementById("username").value;
+            let pass = document.getElementById("password").value;
+
+            // Simple Role Simulation for Prototype
+            if (user === "doctor") {
+                localStorage.setItem('user_role', 'doctor');
+                window.location.href = "doctor_dashboard.html";
+            } else {
+                alert("Invalid Doctor Credentials");
+            }
+        }
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>My Patients - Doctor</title>
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Mobile Reset */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: #f1f5f9;
+            color: #1e293b;
+            padding-bottom: 90px;
+        }
+
+        /* Header */
+        .mobile-header {
+            background: linear-gradient(135deg, #2563eb, #1e40af);
+            color: white;
+            padding: 25px 20px 30px 20px;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
+            position: relative;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .logout-icon {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .header-sub {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.95rem;
+            margin: 0;
+        }
+
+        /* Content Area */
+        .content-area {
+            padding: 0 20px;
+            margin-top: -15px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Patient Card */
+        .patient-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: transform 0.1s;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .patient-card:active {
+            transform: scale(0.98);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .patient-name {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0 0 4px 0;
+        }
+
+        .patient-disease {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin: 0;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-stable {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-moderate {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+
+        .status-severe,
+        .status-critical {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-expired {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .card-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 12px;
+            border: 1px solid #f1f5f9;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .detail-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .detail-value {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #94a3b8;
+        }
+
+        .empty-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #cbd5e1;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: center;
+            padding: 12px 0 calc(12px + env(safe-area-inset-bottom)) 0;
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            z-index: 1000;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #2563eb;
+            text-decoration: none;
+            gap: 4px;
+        }
+
+        .nav-item i {
+            font-size: 1.3rem;
+        }
+
+        .nav-item span {
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="mobile-header">
+        <div class="header-top">
+            <h1 class="header-title" id="doctorName">Doctor Portal</h1>
+            <i class="fas fa-sign-out-alt logout-icon" onclick="logout()"></i>
+        </div>
+        <p class="header-sub">Your Assigned Patients</p>
+    </div>
+
+    <div class="content-area" id="patientList">
+        <div class="empty-state">
+            <i class="fas fa-circle-notch fa-spin empty-icon"></i>
+            <p>Loading patients...</p>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <a href="mobile_assigned_doctor_dashboard.html" class="nav-item">
+            <i class="fas fa-users"></i>
+            <span>My Patients</span>
+        </a>
+    </div>
+
+    <script src="api-config.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const docName = localStorage.getItem('assigned_doctor_name');
+            if (docName) document.getElementById('doctorName').innerText = "Dr. " + docName;
+            fetchAssignedPatients();
+        });
+
+        async function fetchAssignedPatients() {
+            try {
+                const docId = localStorage.getItem('assigned_doctor_id');
+                if (!docId) { window.location.href = "index.html"; return; }
+
+                const response = await fetch(`${API_BASE}/doctors/${docId}/patients`);
+                const patients = await response.json();
+                renderCards(patients);
+            } catch (error) {
+                document.getElementById('patientList').innerHTML = `<div class="empty-state"><i class="fas fa-exclamation-triangle empty-icon"></i><p>Connection Error</p></div>`;
+            }
+        }
+
+        function renderCards(patients) {
+            const container = document.getElementById('patientList');
+            if (patients.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-user-injured empty-icon"></i>
+                        <p>No patients assigned yet.</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = patients.map(p => {
+                let statusText = p.current_status === 'Active' ? 'Stable' : p.current_status;
+                let statusClass = `status-${statusText.toLowerCase()}`;
+                let opacityStyle = '';
+
+                if (p.is_expired) {
+                    statusText = 'Expired';
+                    statusClass = 'status-expired';
+                    opacityStyle = 'opacity: 0.7; filter: grayscale(1);';
+                }
+
+                return `
+                <a href="mobile_patient_details_doctor.html?id=${p.id}" class="patient-card" style="${opacityStyle}">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="patient-name">${p.full_name}</h2>
+                            <p class="patient-disease">${p.disease || 'General'}</p>
+                        </div>
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                    </div>
+                    <div class="card-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Age</span>
+                            <span class="detail-value">${p.age} Yrs</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Condition</span>
+                            <span class="detail-value">${p.condition}</span>
+                        </div>
+                    </div>
+                </a>`;
+            }).join('');
+        }
+
+        function logout() {
+            if (confirm('Log out?')) {
+                localStorage.removeItem('user_role');
+                localStorage.removeItem('assigned_doctor_id');
+                window.location.href = 'index.html';
+            }
+        }
+    </script>
+</body>
+
+</html>

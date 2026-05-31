@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Visits Management</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Voice Controls */
+        .voice-box {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .mic-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #ef4444;
+            color: white;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mic-btn.recording {
+            animation: pulse 1.5s infinite;
+            background: #22c55e;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+            }
+
+            70% {
+                box-shadow: 0 0 0 15px rgba(34, 197, 94, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
+            }
+        }
+
+        .translation-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            resize: vertical;
+        }
+
+        /* List Styles */
+        .visit-card {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .visit-card:hover {
+            transform: translateY(-2px);
+            background: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+
+        .status-pill {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .pill-pending {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .pill-completed {
+            background: #dcfce7;
+            color: #166534;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="sidebar">
+        <h2>Head Nurse</h2>
+        <a href="dashboard_v3.html">Dashboard</a>
+        <a href="patients_v3.html">Patients</a>
+        <a href="visits_v3.html" class="active">Visits</a>
+        <a href="equipment.html">Equipment</a>
+        <a href="analytics.html">Analytics</a>
+
+        <a href="voice.html">Voice Entry</a>
+    </div>
+
+    <div class="main">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <h1>Scheduled Visits</h1>
+                <!-- Filters -->
+                <div
+                    style="display: flex; gap: 10px; align-items: center; background: white; padding: 5px 15px; border-radius: 12px; border: 1px solid #e2e8f0;">
+                    <i class="fas fa-filter" style="color: #64748b;"></i>
+                    <input type="date" id="dateFilter" onchange="filterVisits()"
+                        style="border: none; outline: none; background: transparent; color: #334155; font-family: inherit;">
+                    <span style="color: #cbd5e1;">|</span>
+                    <input type="month" id="monthFilter" onchange="filterVisits()"
+                        style="border: none; outline: none; background: transparent; color: #334155; font-family: inherit;">
+                    <span style="color: #cbd5e1;">|</span>
+                    <button onclick="clearFilters()"
+                        style="background: none; border: none; cursor: pointer; color: #ef4444; font-size: 0.8rem; font-weight: 600;">Clear</button>
+                    <!-- Exports -->
+                    <span style="color: #cbd5e1;">|</span>
+                    <button onclick="exportVisits('excel')" title="Export Excel"
+                        style="background: none; border: none; cursor: pointer; color: #10b981; font-size: 1rem;"><i
+                            class="fas fa-file-excel"></i></button>
+                    <button onclick="exportVisits('pdf')" title="Export PDF"
+                        style="background: none; border: none; cursor: pointer; color: #ef4444; font-size: 1rem;"><i
+                            class="fas fa-file-pdf"></i></button>
+                </div>
+            </div>
+
+            <button onclick="openScheduleModal()"
+                style="padding: 12px 24px; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                <i class="fas fa-plus"></i> Schedule Visit
+            </button>
+        </div>
+
+        <div id="visitList">
+            <!-- Visits loaded here -->
+        </div>
+    </div>
+
+    <!-- Bottom Navigation for Mobile -->
+    <div class="bottom-nav">
+        <div class="bottom-nav-container">
+            <a href="dashboard_v3.html" class="bottom-nav-item">
+                <i class="fas fa-home"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="patients_v3.html" class="bottom-nav-item">
+                <i class="fas fa-users"></i>
+                <span>Patients</span>
+            </a>
+            <a href="visits_v3.html" class="bottom-nav-item active">
+                <i class="fas fa-calendar-check"></i>
+                <span>Visits</span>
+            </a>
+            <a href="equipment.html" class="bottom-nav-item">
+                <i class="fas fa-box-open"></i>
+                <span>Equipment</span>
+            </a>
+            <a href="analytics.html" class="bottom-nav-item">
+                <i class="fas fa-chart-line"></i>
+                <span>Analytics</span>
+            </a>
+            <a href="voice.html" class="bottom-nav-item">
+                <i class="fas fa-microphone"></i>
+                <span>Voice</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Schedule Modal -->
+    <div id="scheduleModal" class="modal">
+        <div class="modal-content">
+            <h2>Schedule New Visit</h2>
+            <form onsubmit="scheduleVisit(event)">
+                <label style="display: block; margin-bottom: 8px;">Select Patient</label>
+                <select id="patientSelect" name="patient_id"
+                    style="width: 100%; padding: 10px; margin-bottom: 20px; border-radius: 8px;" required>
+                    <!-- Patients loaded here -->
+                </select>
+
+                <label style="display: block; margin-bottom: 8px;">Date</label>
+                <input type="date" name="scheduled_date"
+                    style="width: 100%; padding: 10px; margin-bottom: 20px; border-radius: 8px;" required>
+
+                <div style="text-align: right;">
+                    <button type="button" onclick="closeModal('scheduleModal')"
+                        style="padding: 10px 20px; margin-right: 10px; background: #e2e8f0; border: none; border-radius: 8px; cursor: pointer;">Cancel</button>
+                    <button type="submit"
+                        style="padding: 10px 20px; background: var(--accent-color); color: white; border: none; border-radius: 8px; cursor: pointer;">Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Execution Modal -->
+    <div id="executionModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                <h2 id="execPatientName" style="color: #1e293b;">Visit Details (v2.1 Debug)</h2>
+                <button onclick="closeModal('executionModal')"
+                    style="background: none; border: none; font-size: 20px; cursor: pointer;">&times;</button>
+            </div>
+
+            <form id="execForm" onsubmit="completeVisit(event)">
+                <input type="hidden" id="execVisitId">
+
+                <!-- Voice Section: Symptoms -->
+                <div class="voice-box">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <label style="display: flex; align-items: center; gap: 10px;">
+                            <strong>Current Symptoms</strong> (Voice Input)
+                            <button type="button" class="mic-btn" onclick="toggleRecord('symptoms')"
+                                title="Click to Record">
+                                <i class="fas fa-microphone" style="font-size: 16px;"></i>
+                            </button>
+                        </label>
+                    </div>
+                    <div class="translation-grid">
+                        <div>
+                            <small>
+                                Malayalam (Original)
+                                <button type="button" onclick="correctVisitText('symptoms')"
+                                    style="border:none; background:none; color:var(--accent-color); cursor:pointer; margin-left: 5px;"><i
+                                        class="fas fa-wand-magic-sparkles"></i> Correct</button>
+                                <button type="button" onclick="clearVisitField('symptoms')"
+                                    style="border:none; background:none; color:#ef4444; cursor:pointer; margin-left: 5px;"><i
+                                        class="fas fa-trash"></i> Clear</button>
+                            </small>
+                            <textarea id="symptoms_ml" name="symptoms_malayalam" rows="6"
+                                placeholder="സംസാരിക്കുക..."></textarea>
+                        </div>
+                        <div>
+                            <small>English (Translated)</small>
+                            <textarea id="symptoms_en" name="symptoms_english" rows="6"
+                                placeholder="Translated text..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Voice Section: Notes -->
+                <div class="voice-box">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <label style="display: flex; align-items: center; gap: 10px;">
+                            <strong>General Condition / Notes</strong> (Voice Input)
+                            <button type="button" class="mic-btn" onclick="toggleRecord('notes')"
+                                title="Click to Record">
+                                <i class="fas fa-microphone" style="font-size: 16px;"></i>
+                            </button>
+                        </label>
+                    </div>
+                    <div class="translation-grid">
+                        <div>
+                            <small>
+                                Malayalam
+                                <button type="button" onclick="correctVisitText('notes')"
+                                    style="border:none; background:none; color:var(--accent-color); cursor:pointer; margin-left: 5px;"><i
+                                        class="fas fa-wand-magic-sparkles"></i> Correct</button>
+                                <button type="button" onclick="clearVisitField('notes')"
+                                    style="border:none; background:none; color:#ef4444; cursor:pointer; margin-left: 5px;"><i
+                                        class="fas fa-trash"></i> Clear</button>
+                            </small>
+                            <textarea id="notes_ml" name="notes_malayalam" rows="6"></textarea>
+                        </div>
+                        <div>
+                            <small>English</small>
+                            <textarea id="notes_en" name="notes_english" rows="6"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Voice Section: Service Performed -->
+                <div class="voice-box">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <label style="display: flex; align-items: center; gap: 10px;">
+                            <strong>Service Performed</strong> (Voice Input)
+                            <button type="button" class="mic-btn" onclick="toggleRecord('service')"
+                                title="Click to Record">
+                                <i class="fas fa-microphone" style="font-size: 16px;"></i>
+                            </button>
+                        </label>
+                    </div>
+                    <div class="translation-grid">
+                        <div>
+                            <small>
+                                Malayalam
+                                <button type="button" onclick="correctVisitText('service')"
+                                    style="border:none; background:none; color:var(--accent-color); cursor:pointer; margin-left: 5px;"><i
+                                        class="fas fa-wand-magic-sparkles"></i> Correct</button>
+                                <button type="button" onclick="clearVisitField('service')"
+                                    style="border:none; background:none; color:#ef4444; cursor:pointer; margin-left: 5px;"><i
+                                        class="fas fa-trash"></i> Clear</button>
+                            </small>
+                            <textarea id="service_ml" name="service_malayalam" rows="4"></textarea>
+                        </div>
+                        <div>
+                            <small>English</small>
+                            <textarea id="service_en" name="service_english" rows="4"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr; gap: 20px; margin-bottom: 20px;">
+                    <div>
+                        <label style="display: block; margin-bottom: 8px;">Time Spent</label>
+                        <input type="text" name="time_spent" placeholder="e.g. 45 mins"
+                            style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 8px;">Condition Assessment</label>
+                    <select name="condition_assessment" id="conditionSelect"
+                        style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                        <option value="Stable">Stable</option>
+                        <option value="Moderate">Moderate</option>
+                        <option value="Severe">Severe</option>
+                    </select>
+                </div>
+
+                <!-- Vital Signs -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                    <div>
+                        <label style="font-size: 0.85rem; color: #64748b;">BP</label>
+                        <input type="text" id="visitBP" name="bp" placeholder="120/80"
+                            style="padding: 8px; width: 100%; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    </div>
+                    <div>
+                        <label style="font-size: 0.85rem; color: #64748b;">Sugar</label>
+                        <input type="text" id="visitSugar" name="sugar" placeholder="mg/dL"
+                            style="padding: 8px; width: 100%; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    </div>
+                    <div>
+                        <label style="font-size: 0.85rem; color: #64748b;">Pulse</label>
+                        <input type="text" id="visitPulse" name="pulse" placeholder="BPM"
+                            style="padding: 8px; width: 100%; border: 1px solid #cbd5e1; border-radius: 6px;">
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 30px;">
+                    <button type="button" onclick="predictCondition()"
+                        style="padding: 10px 15px; background: #8b5cf6; color: white; border: none; border-radius: 8px; cursor: pointer; white-space: nowrap;">
+                        <i class="fas fa-brain"></i> Smart Assess
+                    </button>
+                    <!-- Image Upload Toggle -->
+                    <button type="button" onclick="document.getElementById('imageUploadBox').style.display='block'"
+                        style="padding: 10px 15px; background: #3b82f6; color: white; border: none; border-radius: 8px; cursor: pointer; white-space: nowrap; margin-left: 10px;">
+                        <i class="fas fa-camera"></i> Attach Image
+                    </button>
+                </div>
+
+                <!-- Image Upload Box -->
+                <div id="imageUploadBox"
+                    style="display: none; background: #f0f9ff; padding: 15px; border-radius: 8px; border-left: 4px solid #3b82f6; margin-bottom: 20px;">
+                    <h4 style="margin-top: 0; color: #1e40af;">Upload Medical Image</h4>
+
+                    <label style="display: block; font-size: 0.9rem; margin-bottom: 5px;">Image Type</label>
+                    <select id="imgType"
+                        style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 10px;">
+                        <option value="X-Ray">X-Ray</option>
+                        <option value="Lab Report">Lab Report</option>
+                        <option value="Prescription">Prescription</option>
+                        <option value="Wound">Wound Image</option>
+                        <option value="Other">Other</option>
+                    </select>
+
+                    <input type="file" id="imgFile" accept="image/*" style="margin-bottom: 10px;"
+                        onchange="document.getElementById('nurseSummary').style.display = this.files.length ? 'block' : 'none'">
+
+                    <textarea id="nurseSummary" rows="3" placeholder="Add any notes about this image..."
+                        style="width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 10px; display: none;"></textarea>
+
+                    <div style="text-align: right;">
+                        <button type="button" onclick="uploadImage()" id="btnUpload"
+                            style="padding: 6px 12px; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer;">
+                            <i class="fas fa-plus"></i> Add Image & Analyze
+                        </button>
+                        <button type="button" onclick="document.getElementById('imageUploadBox').style.display='none'"
+                            style="padding: 6px 12px; background: transparent; color: #64748b; border: none; cursor: pointer;">
+                            Close
+                        </button>
+                    </div>
+                    <div id="uploadStatus" style="margin-top: 10px; font-size: 0.9rem;"></div>
+
+                    <!-- Analysis Results List -->
+                    <div id="analysisResults"
+                        style="margin-top: 20px; border-top: 2px solid #e2e8f0; padding-top: 15px; display: none;">
+                        <h5 style="margin: 0 0 15px 0; color: #334155; font-size: 1rem;">Analysis Results</h5>
+                        <div id="analysisResultsList" style="display: flex; flex-direction: column; gap: 10px;"></div>
+                    </div>
+
+                    <!-- Session Uploads List -->
+                    <div id="sessionUploads"
+                        style="margin-top: 15px; border-top: 1px solid #e2e8f0; padding-top: 10px; display: none;">
+                        <h5 style="margin: 0 0 10px 0; color: #475569;">Uploaded in this session:</h5>
+                        <ul id="sessionUploadsList"
+                            style="list-style: none; padding: 0; margin: 0; font-size: 0.85rem; color: #334155;"></ul>
+                    </div>
+                </div>
+
+                <!-- AI Result Box -->
+                <div id="aiPredictionBox"
+                    style="display: none; background: #f3f4f6; padding: 15px; border-radius: 8px; border-left: 4px solid #8b5cf6; margin-bottom: 20px;">
+                    <p style="margin: 0 0 5px 0; font-weight: bold; color: #4c1d95;">AI Recommendation: <span
+                            id="aiStatus"></span></p>
+                    <p style="margin: 0; color: #4b5563; font-size: 0.9rem;">Reason: <span id="aiReason"></span></p>
+                    <div style="margin-top: 10px; text-align: right;">
+                        <button type="button" onclick="applyPrediction()"
+                            style="padding: 5px 10px; background: #4c1d95; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">Confirm
+                            & Apply</button>
+                        <button type="button" onclick="closePrediction()"
+                            style="padding: 5px 10px; background: transparent; color: #6b7280; border: none; cursor: pointer; font-size: 0.8rem;">Cancel</button>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    style="width: 100%; padding: 15px; background: #22c55e; color: white; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: 600; cursor: pointer;">
+                    Complete Visit
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- API Configuration -->
+    <script src="api-config.js"></script>
+
+    <script>
+        let recognition;
+        let currentField = null;
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadVisits();
+            setupSpeech();
+        });
+
+        async function correctVisitText(fieldPrefix) {
+            const mlField = document.getElementById(`${fieldPrefix}_ml`);
+            const enField = document.getElementById(`${fieldPrefix}_en`);
+            const text = mlField.value;
+
+            if (!text.trim()) {
+                alert("No text to correct.");
+                return;
+            }
+
+            // Disable buttons to prevent race conditions
+            const correctBtn = document.querySelector(`button[onclick="correctVisitText('${fieldPrefix}')"]`);
+            const clearBtn = document.querySelector(`button[onclick="clearVisitField('${fieldPrefix}')"]`);
+            if (correctBtn) correctBtn.disabled = true;
+            if (clearBtn) clearBtn.disabled = true;
+
+            // Show loading state
+            const originalPlaceholder = mlField.placeholder;
+            mlField.placeholder = "Correcting...";
+            mlField.style.opacity = "0.5";
+
+            try {
+                const response = await fetch(`${API_BASE}/correct-text`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+
+                const data = await response.json();
+
+                // Check if field was cleared while we were waiting (Safety check)
+                if (!mlField.value && mlField.placeholder !== "Correcting...") {
+                    console.warn("Correction discarded: Field was cleared.");
+                    return;
+                }
+
+                if (data.corrected) {
+                    mlField.value = data.corrected; // Update Malayalam with corrected re-translation
+                    enField.value = data.english_corrected; // Update English with corrected version
+                } else if (data.error) {
+                    alert("Error: " + data.error);
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Failed to correct text.");
+            } finally {
+                mlField.style.opacity = "1";
+                mlField.placeholder = originalPlaceholder;
+                if (correctBtn) correctBtn.disabled = false;
+                if (clearBtn) clearBtn.disabled = false;
+            }
+        }
+
+        function clearVisitField(fieldPrefix) {
+            if (confirm("Are you sure you want to clear these fields?")) {
+                document.getElementById(`${fieldPrefix}_ml`).value = "";
+                document.getElementById(`${fieldPrefix}_en`).value = "";
+            }
+        }
+
+        function setupSpeech() {
+            if ('webkitSpeechRecognition' in window) {
+                recognition = new webkitSpeechRecognition();
+                recognition.lang = 'ml-IN';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+
+                recognition.onresult = function (event) {
+                    const transcript = event.results[0][0].transcript;
+                    if (currentField) {
+                        const mlField = document.getElementById(`${currentField}_ml`);
+                        const enField = document.getElementById(`${currentField}_en`);
+
+                        // Append text with a newline if field is not empty
+                        const prefix = mlField.value ? "\n" : "";
+                        mlField.value += prefix + transcript;
+
+                        // Translate just the new chunk and append
+                        translateAndAppend(transcript, enField, mlField);
+                    }
+                    stopRecord();
+                };
+
+                recognition.onerror = () => stopRecord();
+                recognition.onend = () => stopRecord();
+            }
+        }
+
+        function toggleRecord(field) {
+            if (!recognition) { alert("Speech API not supported"); return; }
+
+            currentField = field;
+            const btn = document.querySelector(`button[onclick="toggleRecord('${field}')"]`);
+
+            if (btn.classList.contains('recording')) {
+                recognition.stop();
+            } else {
+                recognition.start();
+                btn.classList.add('recording');
+            }
+        }
+
+        function stopRecord() {
+            document.querySelectorAll('.mic-btn').forEach(b => b.classList.remove('recording'));
+        }
+
+        function translateAndAppend(text, targetElement, sourceElement) {
+            fetch(`${API_BASE}/translate`, {
+                method: 'POST',
+                body: JSON.stringify({ text: text })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    // RACE CONDITION FIX: 
+                    // If the source element (Malayalam) is empty, it means the user cleared the field 
+                    // while translation was in flight. We should discard this result.
+                    if (sourceElement && sourceElement.value.trim() === "") {
+                        console.log("Translation discarded because source field was cleared.");
+                        return;
+                    }
+
+                    const prefix = targetElement.value ? "\n" : "";
+                    targetElement.value += prefix + data.translated;
+                });
+        }
+
+        // --- Data Loading & Filtering ---
+        let allVisits = []; // Master list
+
+        function loadVisits() {
+            fetch(`${API_BASE}/visits?t=${new Date().getTime()}`)
+                .then(res => res.json())
+                .then(data => {
+                    allVisits = data;
+                    filterVisits(); // Initial render
+                });
+        }
+
+        function filterVisits() {
+            const dateInput = document.getElementById('dateFilter').value;
+            const monthInput = document.getElementById('monthFilter').value;
+            const container = document.getElementById('visitList');
+            container.innerHTML = '';
+
+            const filtered = allVisits.filter(v => {
+                // Determine valid date from v (scheduled_date or visit_date)
+                const vDate = v.scheduled_date || v.visit_date; // Format YYYY-MM-DD
+
+                if (!vDate) return false;
+
+                // 1. Exact Date Filter
+                if (dateInput && vDate !== dateInput) {
+                    return false;
+                }
+
+                // 2. Month Filter (only if date is NOT set)
+                // If date is set, it overrides month anyway. If date is empty, check month.
+                if (!dateInput && monthInput) {
+                    // monthInput is "YYYY-MM", vDate is "YYYY-MM-DD"
+                    if (!vDate.startsWith(monthInput)) {
+                        return false;
+                    }
+                }
+
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #64748b; padding: 20px;">No visits found for selected period</div>';
+                return;
+            }
+
+            filtered.forEach(v => {
+                const statusClass = v.is_completed ? 'pill-completed' : 'pill-pending';
+                const statusText = v.is_completed ? 'Completed' : 'Scheduled';
+                const dateDisplay = v.scheduled_date || v.visit_date;
+
+                container.innerHTML += `
+                <div class="visit-card" onclick="openExecution(${v.id}, '${v.patient_name}', ${v.is_completed})">
+                    <div>
+                        <h3>${v.patient_name}</h3>
+                        <p style="color: var(--text-secondary);"><i class="far fa-calendar"></i> ${dateDisplay}</p>
+                    </div>
+                    <span class="status-pill ${statusClass}">${statusText}</span>
+                </div>
+            `;
+            });
+        }
+
+        async function predictCondition() {
+            const visitId = document.getElementById('execVisitId').value;
+
+            const symptoms = document.getElementById('symptoms_en').value || document.getElementById('symptoms_ml').value;
+            const notes = document.getElementById('notes_en').value || document.getElementById('notes_ml').value;
+            const service = document.getElementById('service_en').value || document.getElementById('service_ml').value;
+
+            if (!symptoms && !notes && !service) {
+                alert("Please enter some visit details (Symptoms, Notes, or Service) for assessment.");
+                return;
+            }
+
+            const btn = document.querySelector('button[onclick="predictCondition()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+            btn.disabled = true;
+
+            try {
+                // Fetch the visit to get patient_id
+                const vRes = await fetch(`${API_BASE}/visits/${visitId}`);
+                if (!vRes.ok) throw new Error("Failed to fetch visit details");
+                const vData = await vRes.json();
+
+                const response = await fetch(`${API_BASE}/predict-condition`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patient_id: vData.patient,
+                        symptoms: symptoms,
+                        notes: notes,
+                        service: service
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.recommendation) {
+                    document.getElementById('aiStatus').innerText = result.recommendation;
+                    document.getElementById('aiReason').innerText = result.reason;
+                    document.getElementById('aiPredictionBox').style.display = 'block';
+                } else {
+                    alert("Could not analyze condition.");
+                }
+
+            } catch (e) {
+                console.error(e);
+                alert("Error connecting to AI service.");
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function uploadImage() {
+            const fileInput = document.getElementById('imgFile');
+            const typeSelect = document.getElementById('imgType');
+            const visitId = document.getElementById('execVisitId').value;
+            const statusDiv = document.getElementById('uploadStatus');
+            const resultsDiv = document.getElementById('analysisResults');
+            const resultsList = document.getElementById('analysisResultsList');
+
+            if (!fileInput.files[0]) {
+                alert("Please select an image first.");
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const type = typeSelect.value;
+
+            const nurseSummary = document.getElementById('nurseSummary').value;
+
+            const formData = new FormData();
+            formData.append('image', file);
+            formData.append('image_type', type);
+            formData.append('nurse_summary', nurseSummary);
+
+            // UI Loading State
+            const btn = document.getElementById('btnUpload');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+            btn.disabled = true;
+            statusDiv.innerHTML = '';
+
+            try {
+                const res = await fetch(`${API_BASE}/visits/${visitId}/upload-image`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    // Show Results Section
+                    resultsDiv.style.display = 'block';
+
+                    // Create Result Card
+                    const card = document.createElement('div');
+                    card.style.background = 'white';
+                    card.style.padding = '15px';
+                    card.style.borderRadius = '8px';
+                    card.style.border = '1px solid #cbd5e1';
+                    card.style.position = 'relative'; // For badge positioning
+
+                    let aiSummaryText = data.summary || "No AI summary generated.";
+                    let nurseSummaryText = data.nurse_summary || "";
+
+                    // Simple Markdown Parsing for **bold** in AI summary
+                    aiSummaryText = aiSummaryText.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+
+                    let nurseSection = "";
+                    if (nurseSummaryText) {
+                        nurseSection = `
+                        <div style="margin-bottom: 10px;">
+                             <h5 style="margin: 0 0 5px 0; color: #475569; font-size: 0.85rem;"><i class="fas fa-user-nurse"></i> Head Nurse Summary</h5>
+                             <div style="background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0;">
+                                <p style="margin: 0; font-size: 0.9rem; color: #334155; white-space: pre-wrap;">${nurseSummaryText}</p>
+                             </div>
+                        </div>`;
+                    }
+
+                    let aiSection = `
+                        <div>
+                             <h5 style="margin: 0 0 5px 0; color: #475569; font-size: 0.85rem;"><i class="fas fa-robot"></i> AI Analysis</h5>
+                             <div style="background: #f0f9ff; padding: 10px; border-radius: 6px; border-left: 3px solid #3b82f6;">
+                                <p style="margin: 0; font-size: 0.9rem; color: #334155; white-space: pre-wrap;">${aiSummaryText}</p>
+                             </div>
+                        </div>`;
+
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                            <span style="font-weight: 600; color: #1e293b; font-size: 0.95rem;">
+                                <i class="fas fa-file-medical" style="color: #3b82f6; margin-right: 5px;"></i> ${type}
+                            </span>
+                            <span style="font-size: 0.8rem; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 4px;">Just Now</span>
+                        </div>
+                        
+                        ${nurseSection}
+                        ${aiSection}
+
+                        <div style="margin-top: 5px; font-size: 0.8rem; color: #94a3b8;">
+                            Filename: ${file.name}
+                        </div>
+                    `;
+
+                    // Prepend to list (newest first)
+                    resultsList.insertBefore(card, resultsList.firstChild);
+
+                    // Success Feedback
+                    statusDiv.innerHTML = `<span style="color: #16a34a;"><i class="fas fa-check"></i> Image processed. Add another if needed.</span>`;
+
+                    // Reset input for next
+                    fileInput.value = '';
+                    document.getElementById('nurseSummary').value = '';
+
+                } else {
+                    statusDiv.innerHTML = `<span style="color: #dc2626;">Error: ${data.error}</span>`;
+                }
+
+            } catch (err) {
+                console.error(err);
+                statusDiv.innerHTML = `<span style="color: #dc2626;">Connection Error</span>`;
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+
+
+        function applyPrediction() {
+            const status = document.getElementById('aiStatus').innerText;
+            const select = document.getElementById('conditionSelect');
+            select.value = status;
+
+            // Visual feedback
+            select.style.borderColor = "#8b5cf6";
+            select.style.borderWidth = "2px";
+            setTimeout(() => {
+                select.style.borderColor = "#cbd5e1";
+                select.style.borderWidth = "1px";
+            }, 2000);
+
+            closePrediction();
+        }
+
+        function closePrediction() {
+            document.getElementById('aiPredictionBox').style.display = 'none';
+        }
+
+        function clearFilters() {
+            document.getElementById('dateFilter').value = '';
+            document.getElementById('monthFilter').value = '';
+            filterVisits();
+        }
+
+        function exportVisits(format) {
+            const date = document.getElementById('dateFilter').value;
+            const month = document.getElementById('monthFilter').value;
+
+            const params = new URLSearchParams({
+                format: format,
+                date: date,
+                month: month
+            });
+
+            window.location.href = `${API_BASE}/export-visits?${params.toString()}`;
+        }
+
+        // --- Modals & Actions ---
+        function openScheduleModal() {
+            document.getElementById('scheduleModal').style.display = 'flex';
+            // Load patients
+            fetch(`${API_BASE}/patients`)
+                .then(res => res.json())
+                .then(data => {
+                    const select = document.getElementById('patientSelect');
+                    select.innerHTML = '';
+                    data.forEach(p => {
+                        select.innerHTML += `<option value="${p.id}">${p.full_name} (ID: ${p.id})</option>`;
+                    });
+                });
+        }
+
+        function scheduleVisit(e) {
+            e.preventDefault();
+            const data = {
+                patient_id: e.target.patient_id.value,
+                scheduled_date: e.target.scheduled_date.value
+            };
+            fetch(`${API_BASE}/visits`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            }).then(() => {
+                closeModal('scheduleModal');
+                loadVisits();
+            });
+        }
+
+        async function openExecution(visitId, pName, isCompleted) {
+            const modal = document.getElementById('executionModal');
+            const form = document.getElementById('execForm');
+            const btn = form.querySelector('button[type="submit"]');
+
+            // 1. CLEAR PREVIOUS DATA IMMEDIATELY
+            // This prevents "ghost" data (like 'wound dressing' or previous AI results) 
+            // from showing while the new visit loads.
+            document.getElementById('symptoms_ml').value = '';
+            document.getElementById('symptoms_en').value = '';
+            document.getElementById('notes_ml').value = '';
+            document.getElementById('notes_en').value = '';
+            document.getElementById('service_ml').value = '';
+            document.getElementById('service_en').value = '';
+            form.time_spent.value = '';
+            form.condition_assessment.value = 'Stable'; // Default
+            document.getElementById('visitBP').value = '';
+            document.getElementById('visitSugar').value = '';
+            document.getElementById('visitPulse').value = '';
+
+            // Clear AI Box
+            document.getElementById('aiPredictionBox').style.display = 'none';
+            document.getElementById('aiStatus').innerText = '';
+            document.getElementById('aiReason').innerText = '';
+
+            // 2. Setup Modal State
+            modal.style.display = 'flex';
+            document.getElementById('execPatientName').innerText = isCompleted ? `Completed Visit: ${pName}` : `Visit: ${pName}`;
+            document.getElementById('execVisitId').value = visitId;
+
+            // 3. Fetch Visit Details
+            try {
+                const response = await fetch(`${API_BASE}/visits/${visitId}`);
+                if (!response.ok) throw new Error('Failed to load visit');
+                const visit = await response.json();
+
+                // Populate fields
+                document.getElementById('symptoms_ml').value = visit.symptoms_malayalam || '';
+                document.getElementById('symptoms_en').value = visit.symptoms_english || '';
+                document.getElementById('notes_ml').value = visit.notes_malayalam || '';
+                document.getElementById('notes_en').value = visit.notes_english || '';
+                document.getElementById('service_ml').value = visit.service_malayalam || '';
+
+                // FORCE CLEAR Service Field for incomplete visits to prevent pre-fill
+                if (isCompleted) {
+                    document.getElementById('service_en').value = visit.service_english || (visit.service_performed || '');
+                } else {
+                    document.getElementById('service_en').value = '';
+                }
+
+                form.time_spent.value = visit.time_spent || '';
+                document.getElementById('visitBP').value = visit.bp || '';
+                document.getElementById('visitSugar').value = visit.sugar || '';
+                document.getElementById('visitPulse').value = visit.pulse || '';
+
+                if (isCompleted) {
+                    form.condition_assessment.value = visit.condition_assessment || 'Stable';
+                } else {
+                    form.condition_assessment.value = 'Stable';
+                }
+
+                // Handle Read-Only State
+                const inputs = form.querySelectorAll('input, textarea, select, button.mic-btn');
+                inputs.forEach(el => el.disabled = isCompleted);
+
+                if (isCompleted) {
+                    btn.style.display = 'none';
+                } else {
+                    btn.style.display = 'block';
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Error loading visit details.");
+                closeModal('executionModal');
+            }
+        }
+
+        function completeVisit(e) {
+            e.preventDefault();
+            const id = document.getElementById('execVisitId').value;
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            data.is_completed = true;
+            data.visit_date = new Date().toISOString().split('T')[0]; // Set actual date to today
+
+            // Sync Service English -> service_performed for legacy support
+            if (data.service_english) {
+                data.service_performed = data.service_english;
+            }
+
+            // Explicitly capture Vitals to ensure they are sent
+            data.bp = document.getElementById('visitBP').value;
+            data.sugar = document.getElementById('visitSugar').value;
+            data.pulse = document.getElementById('visitPulse').value;
+
+            // Debug Alert Removed
+            // alert(`Sending Vitals:\nBP: ${data.bp}\nSugar: ${data.sugar}\nPulse: ${data.pulse}`);
+
+            fetch(`${API_BASE}/visits/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            }).then(() => {
+                closeModal('executionModal');
+                loadVisits();
+            });
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+            stopRecord();
+        }
+    </script>
+
+</body>
+
+</html>
